@@ -1,0 +1,449 @@
+{
+	"info": {
+		"_postman_id": "a98e3b2e-0f12-4d2b-9189-flipplay-modul4",
+		"name": "FlipPlay REST API - Demo Modul 4",
+		"description": "Koleksi request Postman lengkap untuk pengujian seluruh endpoint FlipPlay REST API (Laravel 12). Mencakup skenario berhasil (happy path) dan skenario gagal (negative path/validasi error).",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+	},
+	"variable": [
+		{
+			"key": "base_url",
+			"value": "http://127.0.0.1:8000/api",
+			"type": "string"
+		}
+	],
+	"item": [
+		{
+			"name": "1. Media (CRUD Standar)",
+			"item": [
+				{
+					"name": "1.1 Menampilkan Seluruh Media (Index)",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/media",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"media"
+							]
+						},
+						"description": "Menampilkan seluruh media yang ada di FlipPlay dengan pagination."
+					},
+					"response": []
+				},
+				{
+					"name": "1.2 Mencari Media Berdasarkan Judul (Query Filter)",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/media?title=Inception",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"media"
+							],
+							"query": [
+								{
+									"key": "title",
+									"value": "Inception"
+								}
+							]
+						},
+						"description": "Mencari media berdasarkan judul menggunakan query parameter ?title=..."
+					},
+					"response": []
+				},
+				{
+					"name": "1.3 Tambah Film Baru [Happy Path 201]",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"title\": \"Dune: Part Two\",\n    \"type\": \"movie\",\n    \"genre\": \"Sci-Fi / Adventure\",\n    \"duration\": 166,\n    \"release_year\": 2024,\n    \"director\": \"Denis Villeneuve\",\n    \"resolution\": \"4K UHD\"\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/media",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"media"
+							]
+						},
+						"description": "Menambahkan film baru ke dalam katalog sistem."
+					},
+					"response": []
+				},
+				{
+					"name": "1.4 Tambah Musik Baru [Happy Path 201]",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"title\": \"Sialan\",\n    \"type\": \"music\",\n    \"genre\": \"Pop\",\n    \"duration\": 3,\n    \"release_year\": 2023,\n    \"artist\": \"Adrian Khalif & Juicy Luicy\",\n    \"album\": \"Non-Album Single\"\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/media",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"media"
+							]
+						},
+						"description": "Menambahkan musik/lagu baru ke dalam katalog sistem."
+					},
+					"response": []
+				},
+				{
+					"name": "1.5 GAGAL: Tambah Media Judul Kosong [Error 422]",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"title\": \"\",\n    \"type\": \"movie\",\n    \"genre\": \"Action\",\n    \"duration\": 120,\n    \"release_year\": 2024\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/media",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"media"
+							]
+						},
+						"description": "Skenario validasi: Menolak penambahan media jika judul kosong (Error 422 Unprocessable Content)."
+					},
+					"response": []
+				},
+				{
+					"name": "1.6 GAGAL: Tambah Media Judul Duplikat [Error 422]",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"title\": \"Inception\",\n    \"type\": \"movie\",\n    \"genre\": \"Sci-Fi\",\n    \"duration\": 148,\n    \"release_year\": 2010\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/media",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"media"
+							]
+						},
+						"description": "Skenario validasi: Menolak penambahan media dengan judul yang sudah ada di database (Error 422 Unprocessable Content)."
+					},
+					"response": []
+				},
+				{
+					"name": "1.7 Menampilkan Detail Media beserta Pengguna Koleksi (Show)",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/media/1",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"media",
+								"1"
+							]
+						},
+						"description": "Menampilkan detail satu media lengkap dengan daftar pengguna yang memasukkannya ke koleksi (whenLoaded users)."
+					},
+					"response": []
+				},
+				{
+					"name": "1.8 Update Media (PATCH) [Happy Path 200]",
+					"request": {
+						"method": "PATCH",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"genre\": \"Sci-Fi / Mind-Bending Thriller\",\n    \"resolution\": \"8K UHD\"\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/media/1",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"media",
+								"1"
+							]
+						},
+						"description": "Memperbarui atribut media menggunakan metode PATCH."
+					},
+					"response": []
+				},
+				{
+					"name": "1.9 Hapus Media [Happy Path 200]",
+					"request": {
+						"method": "DELETE",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/media/3",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"media",
+								"3"
+							]
+						},
+						"description": "Menghapus media dari database sistem."
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "2. Koleksi Media Pengguna (Custom Actions & Relasi)",
+			"item": [
+				{
+					"name": "2.1 Menampilkan Daftar Pengguna (Index)",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/users",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"users"
+							]
+						},
+						"description": "Menampilkan daftar seluruh akun pengguna di FlipPlay."
+					},
+					"response": []
+				},
+				{
+					"name": "2.2 Menampilkan Koleksi Media Pengguna",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/users/1/media",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"users",
+								"1",
+								"media"
+							]
+						},
+						"description": "Menampilkan koleksi media pribadi milik pengguna dengan ID 1."
+					},
+					"response": []
+				},
+				{
+					"name": "2.3 Tambah Media ke Koleksi Pengguna [Happy Path 200]",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"media_id\": 2\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/users/1/media",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"users",
+								"1",
+								"media"
+							]
+						},
+						"description": "Custom Action: Menambahkan media ID 2 (Interstellar) ke dalam koleksi pengguna ID 1 (Ahmad Fadillah)."
+					},
+					"response": []
+				},
+				{
+					"name": "2.4 GAGAL: Tambah Media yang Sudah Ada di Koleksi [Error 422]",
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"media_id\": 1\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/users/1/media",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"users",
+								"1",
+								"media"
+							]
+						},
+						"description": "Skenario validasi: Menolak penambahan media jika media tersebut sudah ada di koleksi pengguna (mencegah duplikasi)."
+					},
+					"response": []
+				},
+				{
+					"name": "2.5 Hapus Media dari Koleksi Pengguna [Happy Path 200]",
+					"request": {
+						"method": "DELETE",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/users/1/media/1",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"users",
+								"1",
+								"media",
+								"1"
+							]
+						},
+						"description": "Custom Action: Menghapus media ID 1 dari koleksi pengguna ID 1."
+					},
+					"response": []
+				},
+				{
+					"name": "2.6 GAGAL: Hapus Media yang Tidak Ada di Koleksi [Error 404]",
+					"request": {
+						"method": "DELETE",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/users/1/media/3",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"users",
+								"1",
+								"media",
+								"3"
+							]
+						},
+						"description": "Skenario validasi: Mengembalikan error 404 jika media yang ingin dihapus memang tidak ada di koleksi pengguna."
+					},
+					"response": []
+				}
+			]
+		}
+	]
+}
