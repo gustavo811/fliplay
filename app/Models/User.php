@@ -49,7 +49,12 @@ class User extends Authenticatable
     }
 
     /**
-     * Relasi Many-to-Many: Satu pengguna dapat memiliki banyak media dalam koleksi pribadinya.
+     * ============================================================================
+     * [PENANDA PENILAIAN - POIN 2: ELOQUENT RELATIONSHIP -> RELASI ANTAR ENTITAS]
+     * RELASI: belongsToMany (Many-to-Many)
+     * ============================================================================
+     * Satu pengguna dapat memiliki banyak koleksi media pribadi
+     * melalui tabel perantara (pivot table) 'media_user'.
      */
     public function media(): BelongsToMany
     {

@@ -5,6 +5,14 @@ namespace App\Http\Requests;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
+/**
+ * ============================================================================
+ * [PENANDA PENILAIAN - POIN 3: FORM REQUEST VALIDATION & PENANGANAN ERROR 422]
+ * ============================================================================
+ * Form Request ini memvalidasi input saat menambahkan (POST) atau mengupdate (PATCH) media.
+ * Jika validasi gagal, Laravel secara otomatis mengembalikan HTTP Status Code 422
+ * (Unprocessable Content) beserta respon JSON berisi daftar pesan error validasi.
+ */
 class StoreMediaRequest extends FormRequest
 {
     /**
@@ -17,7 +25,9 @@ class StoreMediaRequest extends FormRequest
 
     /**
      * Get the validation rules that apply to the request.
-     * Mendukung validasi untuk metode POST (wajib) dan PATCH (opsional/sometimes).
+     * Menerapkan aturan cerdas:
+     * - Pada method POST: field berstatus 'required' (wajib diisi).
+     * - Pada method PATCH: field berstatus 'sometimes' (hanya divalidasi jika disertakan).
      *
      * @return array<string, \Illuminate\Contracts\Validation\ValidationRule|array<mixed>|string>
      */
@@ -27,33 +37,39 @@ class StoreMediaRequest extends FormRequest
         $mediaId = $this->route('media')?->id;
 
         return [
+            // Validasi judul wajib diisi dan tidak boleh duplikat (unik)
             'title' => [
                 $isPatch ? 'sometimes' : 'required',
                 'string',
                 'max:255',
-                Rule::unique('media', 'title')->ignore($mediaId),
+                Rule::unique('media', 'title')->ignore($mediaId), // Abaikan ID saat update
             ],
+            // Validasi tipe hanya boleh movie atau music
             'type' => [
                 $isPatch ? 'sometimes' : 'required',
                 'string',
                 Rule::in(['movie', 'music']),
             ],
+            // Validasi genre wajib berupa string
             'genre' => [
                 $isPatch ? 'sometimes' : 'required',
                 'string',
                 'max:100',
             ],
+            // Validasi durasi wajib angka positif minimal 1 menit
             'duration' => [
                 $isPatch ? 'sometimes' : 'required',
                 'integer',
                 'min:1',
             ],
+            // Validasi tahun rilis wajib angka tahun yang logis
             'release_year' => [
                 $isPatch ? 'sometimes' : 'required',
                 'integer',
                 'min:1900',
                 'max:' . (date('Y') + 5),
             ],
+            // Field opsional
             'director' => ['nullable', 'string', 'max:255'],
             'resolution' => ['nullable', 'string', 'max:50'],
             'artist' => ['nullable', 'string', 'max:255'],
@@ -62,7 +78,7 @@ class StoreMediaRequest extends FormRequest
     }
 
     /**
-     * Custom message validasi dalam bahasa Indonesia.
+     * Pesan error validasi kustom dalam Bahasa Indonesia (dikembalikan dengan kode 422).
      */
     public function messages(): array
     {

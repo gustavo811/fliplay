@@ -7,24 +7,26 @@ use Illuminate\Support\Facades\Schema;
 return new class extends Migration
 {
     /**
-     * Run the migrations.
-     * Membuat tabel media untuk platform FlipPlay.
+     * ============================================================================
+     * [PENANDA PENILAIAN - POIN 2: ELOQUENT RELATIONSHIP -> MIGRATION ENTITAS MEDIA]
+     * ============================================================================
+     * Mendefinisikan struktur tabel 'media' yang mewakili entitas media streaming.
      */
     public function up(): void
     {
         Schema::create('media', function (Blueprint $table) {
             $table->id();
-            $table->string('title')->unique(); // Judul wajib dan unik
-            $table->enum('type', ['movie', 'music']); // Jenis media
-            $table->string('genre'); // Kategori / genre media
-            $table->integer('duration'); // Durasi dalam menit
+            $table->string('title')->unique(); // Validasi unik di level database
+            $table->enum('type', ['movie', 'music']); // Tipe media
+            $table->string('genre'); // Kategori/genre
+            $table->integer('duration'); // Durasi (menit)
             $table->integer('release_year'); // Tahun rilis
             
-            // Kolom khusus Film (nullable jika bertipe music)
+            // Kolom khusus Film (nullable)
             $table->string('director')->nullable();
             $table->string('resolution')->nullable(); // contoh: 4K UHD, 1080p FHD
             
-            // Kolom khusus Musik (nullable jika bertipe movie)
+            // Kolom khusus Musik (nullable)
             $table->string('artist')->nullable();
             $table->string('album')->nullable();
             

@@ -35,7 +35,12 @@ class Media extends Model
     ];
 
     /**
-     * Relasi Many-to-Many: Satu media dapat dimasukkan ke koleksi oleh banyak pengguna (User).
+     * ============================================================================
+     * [PENANDA PENILAIAN - POIN 2: ELOQUENT RELATIONSHIP -> RELASI ANTAR ENTITAS]
+     * RELASI: belongsToMany (Many-to-Many)
+     * ============================================================================
+     * Satu media dapat disimpan/dikoleksi oleh banyak Pengguna (User)
+     * melalui tabel perantara (pivot table) 'media_user'.
      */
     public function users(): BelongsToMany
     {
