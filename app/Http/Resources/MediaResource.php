@@ -10,7 +10,7 @@ use Illuminate\Http\Resources\Json\JsonResource;
  * [PENANDA PENILAIAN - POIN 4: API RESOURCE -> FORMAT RESPONSE KONSISTEN]
  * ============================================================================
  * MediaResource memastikan seluruh response JSON media memiliki format seragam,
- * terstruktur rapi, dan mencakup penanganan relasi kondisional (whenLoaded).
+ * menyertakan URL publik thumbnail yang diunggah, serta relasi whenLoaded.
  */
 class MediaResource extends JsonResource
 {
@@ -23,6 +23,7 @@ class MediaResource extends JsonResource
     {
         return [
             'id' => $this->id,
+            'creator_id' => $this->creator_id,
             'title' => $this->title,
             'type' => $this->type,
             'genre' => $this->genre,
@@ -35,18 +36,20 @@ class MediaResource extends JsonResource
             'resolution' => $this->resolution,
             'artist' => $this->artist,
             'album' => $this->album,
+            'thumbnail_path' => $this->thumbnail_path,
+            'thumbnail_url' => $this->thumbnail_path ? url('storage/' . $this->thumbnail_path) : null,
             'created_at' => $this->created_at?->toIso8601String(),
             'updated_at' => $this->updated_at?->toIso8601String(),
 
-            /**
-             * ====================================================================
-             * [PENANDA PENILAIAN - POIN 4: PENGGUNAAN whenLoaded()]
-             * ====================================================================
-             * Array 'saved_by_users' HANYA akan disertakan di respon JSON apabila
-             * relasi 'users' sengaja dimuat (misalnya lewat $media->load('users')).
-             * Jika relasi tidak dimuat (seperti pada index()), key ini dihilangkan
-             * secara otomatis agar payload data tetap ringan dan efisien.
-             */
+            'creator' => $this->whenLoaded('creator', function () {
+                return [
+                    'id' => $this->creator->id,
+                    'name' => $this->creator->name,
+                    'email' => $this->creator->email,
+                    'role' => $this->creator->role,
+                ];
+            }),
+
             'saved_by_users' => $this->whenLoaded('users', function () {
                 return $this->users->map(function ($user) {
                     return [

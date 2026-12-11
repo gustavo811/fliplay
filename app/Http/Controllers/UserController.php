@@ -13,7 +13,7 @@ use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 class UserController extends Controller
 {
     /**
-     * Menampilkan daftar seluruh pengguna.
+     * Menampilkan daftar seluruh pengguna (Protected).
      */
     public function index(): AnonymousResourceCollection
     {
@@ -23,11 +23,40 @@ class UserController extends Controller
 
     /**
      * Menampilkan profil detail pengguna beserta koleksi medianya.
-     * Menggunakan Eager Loading relasi 'media'.
      */
     public function show(User $user): UserResource
     {
         return new UserResource($user->load('media'));
+    }
+
+    /**
+     * Menampilkan koleksi media pribadi milik pengguna yang sedang login via JWT.
+     */
+    public function myCollection(): AnonymousResourceCollection
+    {
+        /** @var User $user */
+        $user = auth('api')->user();
+        return $this->getCollection($user);
+    }
+
+    /**
+     * Menambahkan media ke dalam koleksi pribadi pengguna yang sedang login via JWT.
+     */
+    public function addToMyCollection(AddMediaToUserRequest $request): JsonResponse
+    {
+        /** @var User $user */
+        $user = auth('api')->user();
+        return $this->addMedia($request, $user);
+    }
+
+    /**
+     * Menghapus media dari koleksi pribadi pengguna yang sedang login via JWT.
+     */
+    public function removeFromMyCollection(Media $media): JsonResponse
+    {
+        /** @var User $user */
+        $user = auth('api')->user();
+        return $this->removeMedia($user, $media);
     }
 
     /**
@@ -39,7 +68,7 @@ class UserController extends Controller
      */
     public function getCollection(User $user): AnonymousResourceCollection
     {
-        $collection = $user->media()->latest('media_user.created_at')->get();
+        $collection = $user->media()->with('creator')->latest('media_user.created_at')->get();
         return MediaResource::collection($collection);
     }
 
@@ -48,26 +77,22 @@ class UserController extends Controller
      * [PENANDA PENILAIAN - POIN 5: CUSTOM ACTION 2 -> ATTACH RELASI MANY-TO-MANY]
      * METHOD: POST /api/users/{user}/media
      * ============================================================================
-     * Menambahkan media ke dalam koleksi pribadi pengguna.
-     * Menggunakan method 'attach()' pada relasi Many-to-Many untuk menyisipkan record
-     * baru ke tabel pivot 'media_user'.
-     * 
-     * Validasi Khusus:
-     * Jika media sudah pernah ditambahkan ke koleksi pengguna ini, sistem akan
-     * menolak dan mengembalikan status code 422 untuk mencegah duplikasi.
+     * Menambahkan media ke dalam koleksi pribadi pengguna (hanya pemilik akun).
      */
     public function addMedia(AddMediaToUserRequest $request, User $user): JsonResponse
     {
+        if ($forbidden = $this->ensureSameUser($user)) {
+            return $forbidden;
+        }
+
         $mediaId = (int) $request->validated('media_id');
 
-        // Validasi: Cek apakah media sudah ada di koleksi pengguna (Pencegahan Duplikasi)
         if ($user->media()->where('media_id', $mediaId)->exists()) {
             return response()->json([
                 'message' => 'Media sudah ada di dalam koleksi pengguna ini.',
             ], 422);
         }
 
-        // ATTACH RELASI: Menyimpan hubungan user_id dan media_id ke tabel pivot 'media_user'
         $user->media()->attach($mediaId);
 
         return response()->json([
@@ -85,28 +110,38 @@ class UserController extends Controller
      * [PENANDA PENILAIAN - POIN 5: CUSTOM ACTION 3 -> DETACH RELASI MANY-TO-MANY]
      * METHOD: DELETE /api/users/{user}/media/{media}
      * ============================================================================
-     * Menghapus media dari koleksi pengguna.
-     * Menggunakan method 'detach()' pada relasi Many-to-Many untuk menghapus record
-     * yang bersangkutan dari tabel pivot 'media_user'.
-     * 
-     * Validasi Khusus:
-     * Jika media yang ingin dihapus memang tidak ada di koleksi user ini, sistem
-     * mengembalikan status code 404 Not Found.
+     * Menghapus media dari koleksi pengguna (hanya pemilik akun).
      */
     public function removeMedia(User $user, Media $media): JsonResponse
     {
-        // Validasi: Cek apakah media benar-benar ada di koleksi pengguna
+        if ($forbidden = $this->ensureSameUser($user)) {
+            return $forbidden;
+        }
+
         if (! $user->media()->where('media_id', $media->id)->exists()) {
             return response()->json([
                 'message' => 'Media tidak ditemukan di dalam koleksi pengguna ini.',
             ], 404);
         }
 
-        // DETACH RELASI: Menghapus relasi dari tabel pivot 'media_user'
         $user->media()->detach($media->id);
 
         return response()->json([
             'message' => 'Media berhasil dihapus dari koleksi pengguna.',
         ], 200);
+    }
+
+    /**
+     * Memastikan pengguna yang terautentikasi hanya mengubah koleksi miliknya sendiri.
+     */
+    private function ensureSameUser(User $user): ?JsonResponse
+    {
+        if ((int) auth('api')->id() !== (int) $user->id) {
+            return response()->json([
+                'message' => 'Forbidden. Anda hanya dapat mengelola koleksi media milik Anda sendiri.',
+            ], 403);
+        }
+
+        return null;
     }
 }

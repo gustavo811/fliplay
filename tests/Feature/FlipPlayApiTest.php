@@ -5,6 +5,8 @@ namespace Tests\Feature;
 use App\Models\Media;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 class FlipPlayApiTest extends TestCase
@@ -14,55 +16,157 @@ class FlipPlayApiTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-
-        // Seed data dasar
         $this->seed();
     }
 
     /**
-     * Skenario 1: Menampilkan daftar seluruh media yang tersedia di FlipPlay.
+     * Helper untuk menghasilkan JWT Bearer Token milik user tertentu.
      */
-    public function test_can_get_all_media(): void
+    private function jwtHeaderFor(User $user): array
     {
-        $response = $this->getJson('/api/media');
+        $token = auth('api')->login($user);
 
-        $response->assertStatus(200)
+        return ['Authorization' => 'Bearer ' . $token];
+    }
+
+    // =========================================================================
+    // A. PENGUJIAN AUTHENTICATION JWT (REGISTER, LOGIN, ME, LOGOUT)
+    // =========================================================================
+
+    public function test_user_can_register_and_receive_jwt_token(): void
+    {
+        $response = $this->postJson('/api/register', [
+            'name' => 'Pengguna Baru',
+            'email' => 'baru@flipplay.id',
+            'password' => 'secret123',
+            'role' => 'user',
+        ]);
+
+        $response->assertStatus(201)
             ->assertJsonStructure([
-                'data' => [
-                    '*' => [
-                        'id',
-                        'title',
-                        'type',
-                        'genre',
-                        'duration',
-                        'duration_formatted',
-                        'release_year',
-                        'created_at',
-                    ],
-                ],
-                'links',
-                'meta',
+                'message',
+                'access_token',
+                'token_type',
+                'expires_in',
+                'user' => ['id', 'name', 'email', 'role'],
+            ])
+            ->assertJsonFragment([
+                'email' => 'baru@flipplay.id',
+                'role' => 'user',
+                'token_type' => 'bearer',
             ]);
     }
 
-    /**
-     * Skenario 2: Mencari media berdasarkan judul (query filter pada endpoint index).
-     */
-    public function test_can_search_media_by_title(): void
+    public function test_user_can_login_and_get_me_with_jwt_token(): void
     {
-        $response = $this->getJson('/api/media?title=Inception');
+        $loginResponse = $this->postJson('/api/login', [
+            'email' => 'creator@flipplay.id',
+            'password' => 'password123',
+        ]);
 
-        $response->assertStatus(200)
-            ->assertJsonFragment(['title' => 'Inception'])
-            ->assertJsonMissing(['title' => 'Interstellar']);
+        $loginResponse->assertStatus(200)
+            ->assertJsonStructure(['access_token', 'token_type', 'expires_in', 'user']);
+
+        $token = $loginResponse->json('access_token');
+
+        $meResponse = $this->withHeaders([
+            'Authorization' => 'Bearer ' . $token,
+        ])->getJson('/api/me');
+
+        $meResponse->assertStatus(200)
+            ->assertJsonFragment([
+                'email' => 'creator@flipplay.id',
+                'role' => 'creator',
+            ]);
     }
 
-    /**
-     * Skenario 3: Menambahkan media baru (Film) ke dalam sistem [Happy Path].
-     */
-    public function test_can_create_new_movie(): void
+    public function test_login_fails_with_wrong_credentials(): void
     {
-        $payload = [
+        $response = $this->postJson('/api/login', [
+            'email' => 'creator@flipplay.id',
+            'password' => 'salah-password',
+        ]);
+
+        $response->assertStatus(401)
+            ->assertJson(['message' => 'Email atau password salah.']);
+    }
+
+    public function test_user_can_logout_and_token_is_invalidated(): void
+    {
+        $user = User::where('email', 'ahmad.fadillah@flipplay.id')->firstOrFail();
+        $token = auth('api')->login($user);
+
+        $logoutResponse = $this->withHeaders([
+            'Authorization' => 'Bearer ' . $token,
+        ])->postJson('/api/logout');
+
+        $logoutResponse->assertStatus(200)
+            ->assertJson(['message' => 'Logout berhasil. Token JWT telah dinonaktifkan.']);
+
+        // Pastikan token yang sudah di-logout tidak bisa lagi dipakai mengakses /api/me
+        auth('api')->forgetUser();
+        $afterLogout = $this->withHeaders([
+            'Authorization' => 'Bearer ' . $token,
+        ])->getJson('/api/me');
+
+        $afterLogout->assertStatus(401);
+    }
+
+    // =========================================================================
+    // B. PUBLIC ROUTES VS PROTECTED ROUTES & ROLE-BASED ACCESS CONTROL
+    // =========================================================================
+
+    public function test_public_routes_can_be_accessed_without_token(): void
+    {
+        $this->getJson('/api/media')->assertStatus(200);
+
+        $inception = Media::where('title', 'Inception')->firstOrFail();
+        $this->getJson("/api/media/{$inception->id}")
+            ->assertStatus(200)
+            ->assertJsonFragment(['title' => 'Inception']);
+    }
+
+    public function test_protected_routes_reject_unauthenticated_requests_with_401(): void
+    {
+        $this->getJson('/api/me')->assertStatus(401);
+        $this->getJson('/api/my-collection')->assertStatus(401);
+        $this->getJson('/api/creator/media')->assertStatus(401);
+        $this->postJson('/api/media', ['title' => 'Test'])->assertStatus(401);
+    }
+
+    public function test_role_user_is_forbidden_from_accessing_creator_studio_with_403(): void
+    {
+        $regularUser = User::where('email', 'ahmad.fadillah@flipplay.id')->firstOrFail();
+        $headers = $this->jwtHeaderFor($regularUser);
+
+        $this->withHeaders($headers)
+            ->getJson('/api/creator/media')
+            ->assertStatus(403);
+
+        $this->withHeaders($headers)
+            ->postJson('/api/creator/media', [
+                'title' => 'Unauthorized Movie',
+                'type' => 'movie',
+                'genre' => 'Action',
+                'duration' => 100,
+                'release_year' => 2024,
+            ])
+            ->assertStatus(403);
+    }
+
+    // =========================================================================
+    // C. CREATOR STUDIO CRUD & OWNERSHIP
+    // =========================================================================
+
+    public function test_creator_can_perform_crud_in_creator_studio(): void
+    {
+        Storage::fake('public');
+
+        $creator = User::where('email', 'creator@flipplay.id')->firstOrFail();
+        $headers = $this->jwtHeaderFor($creator);
+
+        // 1. CREATE (dengan upload thumbnail)
+        $createResponse = $this->withHeaders($headers)->post('/api/creator/media', [
             'title' => 'Dune: Part Two',
             'type' => 'movie',
             'genre' => 'Sci-Fi / Adventure',
@@ -70,226 +174,185 @@ class FlipPlayApiTest extends TestCase
             'release_year' => 2024,
             'director' => 'Denis Villeneuve',
             'resolution' => '4K UHD',
-        ];
+            'thumbnail' => UploadedFile::fake()->image('dune.jpg', 800, 600),
+        ], ['Accept' => 'application/json']);
 
-        $response = $this->postJson('/api/media', $payload);
+        $createResponse->assertStatus(201)
+            ->assertJsonFragment(['title' => 'Dune: Part Two']);
 
-        $response->assertStatus(201)
-            ->assertJsonFragment(['title' => 'Dune: Part Two'])
+        $createdId = $createResponse->json('data.id');
+        $thumbnailPath = $createResponse->json('data.thumbnail_path');
+        $this->assertNotNull($thumbnailPath);
+        Storage::disk('public')->assertExists($thumbnailPath);
+
+        // 2. INDEX & SHOW
+        $this->withHeaders($headers)
+            ->getJson('/api/creator/media')
+            ->assertStatus(200)
+            ->assertJsonFragment(['title' => 'Dune: Part Two']);
+
+        $this->withHeaders($headers)
+            ->getJson("/api/creator/media/{$createdId}")
+            ->assertStatus(200)
             ->assertJsonFragment(['director' => 'Denis Villeneuve']);
 
-        $this->assertDatabaseHas('media', ['title' => 'Dune: Part Two']);
+        // 3. UPDATE
+        $this->withHeaders($headers)
+            ->patchJson("/api/creator/media/{$createdId}", [
+                'genre' => 'Sci-Fi / Epic',
+            ])
+            ->assertStatus(200)
+            ->assertJsonFragment(['genre' => 'Sci-Fi / Epic']);
+
+        // 4. DELETE (juga menghapus thumbnail fisik)
+        $this->withHeaders($headers)
+            ->deleteJson("/api/creator/media/{$createdId}")
+            ->assertStatus(200);
+
+        $this->assertDatabaseMissing('media', ['id' => $createdId]);
+        Storage::disk('public')->assertMissing($thumbnailPath);
     }
 
-    /**
-     * Skenario 4: Menambahkan media baru (Musik) ke dalam sistem [Happy Path].
-     */
-    public function test_can_create_new_music(): void
+    public function test_creator_cannot_modify_other_creators_media(): void
     {
-        $payload = [
-            'title' => 'Sialan',
-            'type' => 'music',
-            'genre' => 'Pop',
-            'duration' => 3,
-            'release_year' => 2023,
-            'artist' => 'Adrian Khalif & Juicy Luicy',
-            'album' => 'Non-Album Single',
-        ];
+        $otherCreator = User::create([
+            'name' => 'Creator Lain',
+            'email' => 'other.creator@flipplay.id',
+            'password' => 'password123',
+            'role' => 'creator',
+        ]);
 
-        $response = $this->postJson('/api/media', $payload);
-
-        $response->assertStatus(201)
-            ->assertJsonFragment(['title' => 'Sialan'])
-            ->assertJsonFragment(['artist' => 'Adrian Khalif & Juicy Luicy']);
-
-        $this->assertDatabaseHas('media', ['title' => 'Sialan']);
-    }
-
-    /**
-     * Skenario 5: Gagal menambahkan media dengan judul kosong [Validation Error 422].
-     */
-    public function test_cannot_create_media_with_empty_title(): void
-    {
-        $payload = [
-            'title' => '',
-            'type' => 'movie',
-            'genre' => 'Action',
-            'duration' => 120,
-            'release_year' => 2023,
-        ];
-
-        $response = $this->postJson('/api/media', $payload);
-
-        $response->assertStatus(422)
-            ->assertJsonValidationErrors(['title'])
-            ->assertJsonFragment(['Judul media wajib diisi.']);
-    }
-
-    /**
-     * Skenario 6: Gagal menambahkan media dengan judul duplikat [Validation Error 422].
-     */
-    public function test_cannot_create_duplicate_media_title(): void
-    {
-        $payload = [
-            'title' => 'Inception', // Sudah ada dari seeder
-            'type' => 'movie',
-            'genre' => 'Sci-Fi',
-            'duration' => 148,
-            'release_year' => 2010,
-        ];
-
-        $response = $this->postJson('/api/media', $payload);
-
-        $response->assertStatus(422)
-            ->assertJsonValidationErrors(['title'])
-            ->assertJsonFragment(['Judul media sudah terdaftar di sistem.']);
-    }
-
-    /**
-     * Skenario 7: Menampilkan detail satu media beserta pengguna yang memasukkannya ke koleksi [whenLoaded].
-     */
-    public function test_can_get_media_detail_with_users_relation(): void
-    {
         $inception = Media::where('title', 'Inception')->firstOrFail();
 
-        $response = $this->getJson("/api/media/{$inception->id}");
+        $this->withHeaders($this->jwtHeaderFor($otherCreator))
+            ->patchJson("/api/creator/media/{$inception->id}", ['genre' => 'Comedy'])
+            ->assertStatus(403);
+    }
+
+    // =========================================================================
+    // D. FILE UPLOAD, VALIDASI TIPE/UKURAN & AKSES URL PUBLIK
+    // =========================================================================
+
+    public function test_creator_can_upload_thumbnail_and_get_public_url(): void
+    {
+        Storage::fake('public');
+
+        $creator = User::where('email', 'creator@flipplay.id')->firstOrFail();
+        $inception = Media::where('title', 'Inception')->firstOrFail();
+
+        $response = $this->withHeaders($this->jwtHeaderFor($creator))
+            ->post("/api/creator/media/{$inception->id}/thumbnail", [
+                'thumbnail' => UploadedFile::fake()->image('inception-cover.png', 1200, 800),
+            ], ['Accept' => 'application/json']);
 
         $response->assertStatus(200)
             ->assertJsonStructure([
-                'data' => [
-                    'id',
-                    'title',
-                    'director',
-                    'saved_by_users' => [
-                        '*' => ['id', 'name', 'email'],
-                    ],
-                ],
-            ])
-            ->assertJsonFragment(['name' => 'Ahmad Fadillah']);
+                'message',
+                'thumbnail_url',
+                'data' => ['id', 'thumbnail_path', 'thumbnail_url'],
+            ]);
+
+        $path = $response->json('data.thumbnail_path');
+        Storage::disk('public')->assertExists($path);
+        $this->assertStringContainsString('/storage/' . $path, $response->json('thumbnail_url'));
     }
 
-    /**
-     * Skenario 8: Mengupdate data media (PATCH) [Happy Path].
-     */
-    public function test_can_update_media(): void
+    public function test_file_upload_rejects_invalid_file_type_and_oversized_file(): void
     {
+        Storage::fake('public');
+
+        $creator = User::where('email', 'creator@flipplay.id')->firstOrFail();
         $inception = Media::where('title', 'Inception')->firstOrFail();
+        $headers = $this->jwtHeaderFor($creator);
 
-        $response = $this->patchJson("/api/media/{$inception->id}", [
-            'genre' => 'Sci-Fi / Mind-Bending Thriller',
-        ]);
+        // 1. Tipe file tidak valid (PDF bukan gambar) -> 422
+        $invalidTypeResponse = $this->withHeaders($headers)
+            ->post("/api/creator/media/{$inception->id}/thumbnail", [
+                'thumbnail' => UploadedFile::fake()->create('dokumen.pdf', 200, 'application/pdf'),
+            ], ['Accept' => 'application/json']);
 
-        $response->assertStatus(200)
-            ->assertJsonFragment(['genre' => 'Sci-Fi / Mind-Bending Thriller']);
+        $invalidTypeResponse->assertStatus(422)
+            ->assertJsonValidationErrors(['thumbnail']);
 
-        $this->assertDatabaseHas('media', [
-            'id' => $inception->id,
-            'genre' => 'Sci-Fi / Mind-Bending Thriller',
-        ]);
+        // 2. Ukuran file melebihi batas 2MB (3000 KB) -> 422
+        $oversizedResponse = $this->withHeaders($headers)
+            ->post("/api/creator/media/{$inception->id}/thumbnail", [
+                'thumbnail' => UploadedFile::fake()->image('huge-cover.jpg')->size(3000),
+            ], ['Accept' => 'application/json']);
+
+        $oversizedResponse->assertStatus(422)
+            ->assertJsonValidationErrors(['thumbnail']);
     }
 
-    /**
-     * Skenario 9: Menghapus media dari sistem [Happy Path].
-     */
-    public function test_can_delete_media(): void
+    // =========================================================================
+    // E. VALIDASI MODUL 4 & KOLEKSI PENGGUNA DENGAN JWT
+    // =========================================================================
+
+    public function test_creator_validation_rejects_empty_and_duplicate_title(): void
     {
-        $media = Media::create([
-            'title' => 'Media Sementara',
-            'type' => 'music',
-            'genre' => 'Pop',
-            'duration' => 3,
-            'release_year' => 2021,
-        ]);
+        $creator = User::where('email', 'creator@flipplay.id')->firstOrFail();
+        $headers = $this->jwtHeaderFor($creator);
 
-        $response = $this->deleteJson("/api/media/{$media->id}");
+        $this->withHeaders($headers)
+            ->postJson('/api/creator/media', [
+                'title' => '',
+                'type' => 'movie',
+                'genre' => 'Action',
+                'duration' => 120,
+                'release_year' => 2024,
+            ])
+            ->assertStatus(422)
+            ->assertJsonValidationErrors(['title']);
 
-        $response->assertStatus(200)
-            ->assertJson(['message' => 'Media berhasil dihapus dari sistem FlipPlay']);
-
-        $this->assertDatabaseMissing('media', ['id' => $media->id]);
+        $this->withHeaders($headers)
+            ->postJson('/api/creator/media', [
+                'title' => 'Inception',
+                'type' => 'movie',
+                'genre' => 'Sci-Fi',
+                'duration' => 148,
+                'release_year' => 2010,
+            ])
+            ->assertStatus(422)
+            ->assertJsonValidationErrors(['title']);
     }
 
-    /**
-     * Skenario 10: Menampilkan koleksi media yang dimiliki seorang pengguna.
-     */
-    public function test_can_get_user_collection(): void
+    public function test_authenticated_user_can_manage_personal_collection(): void
     {
         $user = User::where('email', 'ahmad.fadillah@flipplay.id')->firstOrFail();
+        $headers = $this->jwtHeaderFor($user);
+        $interstellar = Media::where('title', 'Interstellar')->firstOrFail();
 
-        $response = $this->getJson("/api/users/{$user->id}/media");
+        // Lihat koleksi
+        $this->withHeaders($headers)
+            ->getJson('/api/my-collection')
+            ->assertStatus(200)
+            ->assertJsonFragment(['title' => 'Inception']);
 
-        $response->assertStatus(200)
-            ->assertJsonFragment(['title' => 'Inception'])
-            ->assertJsonFragment(['title' => 'Komang']);
-    }
-
-    /**
-     * Skenario 11: Menambahkan media ke dalam koleksi pribadi pengguna [Happy Path].
-     */
-    public function test_can_add_media_to_user_collection(): void
-    {
-        $user = User::where('email', 'ahmad.fadillah@flipplay.id')->firstOrFail();
-        $media = Media::where('title', 'Interstellar')->firstOrFail(); // Belum ada di koleksi user ini
-
-        $response = $this->postJson("/api/users/{$user->id}/media", [
-            'media_id' => $media->id,
-        ]);
-
-        $response->assertStatus(200)
+        // Tambah ke koleksi
+        $this->withHeaders($headers)
+            ->postJson('/api/my-collection', ['media_id' => $interstellar->id])
+            ->assertStatus(200)
             ->assertJson(['message' => 'Media berhasil ditambahkan ke koleksi pengguna.']);
 
-        $this->assertDatabaseHas('media_user', [
-            'user_id' => $user->id,
-            'media_id' => $media->id,
-        ]);
+        // Tolak duplikat ke koleksi yang sama -> 422
+        $this->withHeaders($headers)
+            ->postJson('/api/my-collection', ['media_id' => $interstellar->id])
+            ->assertStatus(422);
+
+        // Hapus dari koleksi
+        $this->withHeaders($headers)
+            ->deleteJson("/api/my-collection/{$interstellar->id}")
+            ->assertStatus(200);
     }
 
-    /**
-     * Skenario 12: Gagal menambahkan media yang sama dua kali ke koleksi pengguna yang sama [Error 422].
-     */
-    public function test_cannot_add_duplicate_media_to_same_user_collection(): void
+    public function test_cors_headers_are_returned_for_cross_origin_requests(): void
     {
-        $user = User::where('email', 'ahmad.fadillah@flipplay.id')->firstOrFail();
-        $media = Media::where('title', 'Inception')->firstOrFail(); // Sudah ada dari seeder
+        $response = $this->withHeaders([
+            'Origin' => 'http://localhost:5173',
+            'Access-Control-Request-Method' => 'GET',
+        ])->options('/api/media');
 
-        $response = $this->postJson("/api/users/{$user->id}/media", [
-            'media_id' => $media->id,
-        ]);
-
-        $response->assertStatus(422)
-            ->assertJson(['message' => 'Media sudah ada di dalam koleksi pengguna ini.']);
-    }
-
-    /**
-     * Skenario 13: Menghapus media dari koleksi pengguna [Happy Path].
-     */
-    public function test_can_remove_media_from_user_collection(): void
-    {
-        $user = User::where('email', 'ahmad.fadillah@flipplay.id')->firstOrFail();
-        $media = Media::where('title', 'Inception')->firstOrFail();
-
-        $response = $this->deleteJson("/api/users/{$user->id}/media/{$media->id}");
-
-        $response->assertStatus(200)
-            ->assertJson(['message' => 'Media berhasil dihapus dari koleksi pengguna.']);
-
-        $this->assertDatabaseMissing('media_user', [
-            'user_id' => $user->id,
-            'media_id' => $media->id,
-        ]);
-    }
-
-    /**
-     * Skenario 14: Gagal menghapus media yang tidak ada di koleksi pengguna [Error 404].
-     */
-    public function test_cannot_remove_media_not_in_user_collection(): void
-    {
-        $user = User::where('email', 'ahmad.fadillah@flipplay.id')->firstOrFail();
-        $media = Media::where('title', 'Interstellar')->firstOrFail(); // Tidak ada di koleksi Ahmad
-
-        $response = $this->deleteJson("/api/users/{$user->id}/media/{$media->id}");
-
-        $response->assertStatus(404)
-            ->assertJson(['message' => 'Media tidak ditemukan di dalam koleksi pengguna ini.']);
+        $response->assertStatus(204)
+            ->assertHeader('Access-Control-Allow-Origin');
     }
 }

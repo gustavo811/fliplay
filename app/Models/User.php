@@ -5,14 +5,15 @@ namespace App\Models;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
-use Laravel\Sanctum\HasApiTokens;
+use PHPOpenSourceSaver\JWTAuth\Contracts\JWTSubject;
 
-class User extends Authenticatable
+class User extends Authenticatable implements JWTSubject
 {
     /** @use HasFactory<UserFactory> */
-    use HasApiTokens, HasFactory, Notifiable;
+    use HasFactory, Notifiable;
 
     /**
      * The attributes that are mass assignable.
@@ -23,6 +24,7 @@ class User extends Authenticatable
         'name',
         'email',
         'password',
+        'role',
     ];
 
     /**
@@ -49,6 +51,35 @@ class User extends Authenticatable
     }
 
     /**
+     * Identifier unik yang disimpan di claim 'sub' JWT.
+     */
+    public function getJWTIdentifier(): mixed
+    {
+        return $this->getKey();
+    }
+
+    /**
+     * Custom claims tambahan yang disematkan pada payload JWT.
+     *
+     * @return array<string, mixed>
+     */
+    public function getJWTCustomClaims(): array
+    {
+        return [
+            'role' => $this->role,
+            'name' => $this->name,
+        ];
+    }
+
+    /**
+     * Helper untuk mengecek apakah pengguna memiliki role 'creator'.
+     */
+    public function isCreator(): bool
+    {
+        return $this->role === 'creator';
+    }
+
+    /**
      * ============================================================================
      * [PENANDA PENILAIAN - POIN 2: ELOQUENT RELATIONSHIP -> RELASI ANTAR ENTITAS]
      * RELASI: belongsToMany (Many-to-Many)
@@ -59,5 +90,13 @@ class User extends Authenticatable
     public function media(): BelongsToMany
     {
         return $this->belongsToMany(Media::class, 'media_user')->withTimestamps();
+    }
+
+    /**
+     * Relasi One-to-Many: Konten media yang dipublikasikan oleh creator melalui Creator Studio.
+     */
+    public function createdMedia(): HasMany
+    {
+        return $this->hasMany(Media::class, 'creator_id');
     }
 }

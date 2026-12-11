@@ -10,25 +10,36 @@ use Illuminate\Support\Facades\Hash;
 class DatabaseSeeder extends Seeder
 {
     /**
-     * Seed the application's database with initial FlipPlay data.
+     * Seed the application's database with initial FlipPlay users (user & creator) and media.
      */
     public function run(): void
     {
-        // 1. Buat Pengguna FlipPlay
+        // 1. Buat Pengguna FlipPlay (Role: user)
         $user1 = User::create([
             'name' => 'Ahmad Fadillah',
             'email' => 'ahmad.fadillah@flipplay.id',
             'password' => Hash::make('password123'),
+            'role' => 'user',
         ]);
 
         $user2 = User::create([
             'name' => 'Rian Pratama',
             'email' => 'rian.pratama@flipplay.id',
             'password' => Hash::make('password123'),
+            'role' => 'user',
         ]);
 
-        // 2. Buat Data Media (Film & Musik)
+        // 2. Buat Akun Creator FlipPlay (Role: creator) untuk Creator Studio
+        $creator = User::create([
+            'name' => 'Studio Kreator FlipPlay',
+            'email' => 'creator@flipplay.id',
+            'password' => Hash::make('password123'),
+            'role' => 'creator',
+        ]);
+
+        // 3. Buat Data Media (Film & Musik) yang dimiliki oleh Creator
         $movie1 = Media::create([
+            'creator_id' => $creator->id,
             'title' => 'Inception',
             'type' => 'movie',
             'genre' => 'Sci-Fi / Thriller',
@@ -39,6 +50,7 @@ class DatabaseSeeder extends Seeder
         ]);
 
         $movie2 = Media::create([
+            'creator_id' => $creator->id,
             'title' => 'Interstellar',
             'type' => 'movie',
             'genre' => 'Sci-Fi / Adventure',
@@ -49,6 +61,7 @@ class DatabaseSeeder extends Seeder
         ]);
 
         $movie3 = Media::create([
+            'creator_id' => $creator->id,
             'title' => 'Pengabdi Setan 2: Communion',
             'type' => 'movie',
             'genre' => 'Horror',
@@ -59,6 +72,7 @@ class DatabaseSeeder extends Seeder
         ]);
 
         $music1 = Media::create([
+            'creator_id' => $creator->id,
             'title' => 'Bohemian Rhapsody',
             'type' => 'music',
             'genre' => 'Rock',
@@ -69,6 +83,7 @@ class DatabaseSeeder extends Seeder
         ]);
 
         $music2 = Media::create([
+            'creator_id' => $creator->id,
             'title' => 'Komang',
             'type' => 'music',
             'genre' => 'Pop / Akustik',
@@ -79,6 +94,7 @@ class DatabaseSeeder extends Seeder
         ]);
 
         $music3 = Media::create([
+            'creator_id' => $creator->id,
             'title' => 'Viva La Vida',
             'type' => 'music',
             'genre' => 'Alternative Rock',
@@ -88,11 +104,8 @@ class DatabaseSeeder extends Seeder
             'album' => 'Viva la Vida or Death and All His Friends',
         ]);
 
-        // 3. Hubungkan data relasi many-to-many (Koleksi Awal)
-        // Ahmad Fadillah menyimpan film Inception dan musik Komang
+        // 4. Hubungkan data relasi many-to-many (Koleksi Awal)
         $user1->media()->attach([$movie1->id, $music2->id]);
-
-        // Rian Pratama menyimpan film Interstellar dan musik Bohemian Rhapsody
         $user2->media()->attach([$movie2->id, $music1->id]);
     }
 }

@@ -1,43 +1,75 @@
 <?php
 
+use App\Http\Controllers\AuthController;
+use App\Http\Controllers\CreatorStudioController;
 use App\Http\Controllers\MediaController;
 use App\Http\Controllers\UserController;
 use Illuminate\Support\Facades\Route;
 
 /*
 |--------------------------------------------------------------------------
-| API Routes - FlipPlay Media Streaming Platform
+| API Routes - FlipPlay Media Streaming Platform (Modul 4 + Modul 5)
 |--------------------------------------------------------------------------
 |
-| Seluruh endpoint didaftarkan di sini dan dapat diverifikasi melalui
-| perintah terminal: `php artisan route:list --path=api`
+| Pembagian Route:
+| 1. Public Routes    : Dapat diakses tanpa token JWT.
+| 2. Protected Routes : Wajib menyertakan Bearer Token JWT valid (middleware auth:api).
+| 3. Role-Restricted  : Wajib login JWT DAN memiliki role sesuai (middleware role:creator).
 |
 */
 
 // ============================================================================
-// [PENANDA PENILAIAN - POIN 1: CRUD API LENGKAP MEDIA]
+// 1. PUBLIC ROUTES (Tanpa Autentikasi JWT)
 // ============================================================================
-// Endpoint:
-// - GET       /api/media          -> index   (200 OK)
-// - POST      /api/media          -> store   (201 Created)
-// - GET       /api/media/{media}  -> show    (200 OK)
-// - PUT/PATCH /api/media/{media}  -> update  (200 OK)
-// - DELETE    /api/media/{media}  -> destroy (200 OK)
-Route::apiResource('media', MediaController::class)->parameters([
-    'media' => 'media',
-]);
+Route::post('/register', [AuthController::class, 'register']);
+Route::post('/login', [AuthController::class, 'login']);
 
-// Endpoint Pengguna
-Route::apiResource('users', UserController::class)->only(['index', 'show']);
+// Katalog publik FlipPlay (melihat daftar & detail media)
+Route::get('/media', [MediaController::class, 'index']);
+Route::get('/media/{media}', [MediaController::class, 'show']);
 
 // ============================================================================
-// [PENANDA PENILAIAN - POIN 5: CUSTOM ACTION DI LUAR CRUD STANDAR (ATTACH/DETACH)]
+// 2. PROTECTED ROUTES (Wajib JWT Bearer Token via middleware 'auth:api')
 // ============================================================================
-// 1. Menampilkan koleksi media milik pengguna
-Route::get('users/{user}/media', [UserController::class, 'getCollection']);
+Route::middleware('auth:api')->group(function () {
+    // Autentikasi pengguna terotentikasi
+    Route::get('/me', [AuthController::class, 'me']);
+    Route::post('/logout', [AuthController::class, 'logout']);
+    Route::post('/refresh', [AuthController::class, 'refresh']);
 
-// 2. Custom Action ATTACH: Menambahkan media ke koleksi pengguna
-Route::post('users/{user}/media', [UserController::class, 'addMedia']);
+    // Koleksi pribadi pengguna yang sedang login (dapat diakses oleh role 'user' dan 'creator')
+    Route::middleware('role:user,creator')->group(function () {
+        Route::get('/my-collection', [UserController::class, 'myCollection']);
+        Route::post('/my-collection', [UserController::class, 'addToMyCollection']);
+        Route::delete('/my-collection/{media}', [UserController::class, 'removeFromMyCollection']);
 
-// 3. Custom Action DETACH: Menghapus media dari koleksi pengguna
-Route::delete('users/{user}/media/{media}', [UserController::class, 'removeMedia']);
+        // Endpoint koleksi pengguna Modul 4 (terproteksi JWT & kepemilikan akun)
+        Route::get('/users/{user}/media', [UserController::class, 'getCollection']);
+        Route::post('/users/{user}/media', [UserController::class, 'addMedia']);
+        Route::delete('/users/{user}/media/{media}', [UserController::class, 'removeMedia']);
+    });
+
+    // Endpoint daftar & profil user
+    Route::apiResource('users', UserController::class)->only(['index', 'show']);
+
+    // ========================================================================
+    // 3. ROLE-BASED ROUTES: KHUSUS ROLE 'creator' (middleware 'role:creator')
+    // ========================================================================
+    Route::middleware('role:creator')->group(function () {
+        // CRUD Media global & file upload thumbnail (lanjutan Modul 4)
+        Route::post('/media', [MediaController::class, 'store']);
+        Route::put('/media/{media}', [MediaController::class, 'update']);
+        Route::patch('/media/{media}', [MediaController::class, 'update']);
+        Route::delete('/media/{media}', [MediaController::class, 'destroy']);
+        Route::post('/media/{media}/thumbnail', [MediaController::class, 'uploadThumbnail']);
+
+        // Creator Studio: Manajemen CRUD konten milik creator + upload aset thumbnail
+        Route::prefix('creator')->group(function () {
+            Route::apiResource('media', CreatorStudioController::class)->parameters([
+                'media' => 'media',
+            ])->names('creator.media');
+            Route::post('/media/{media}/thumbnail', [CreatorStudioController::class, 'uploadThumbnail'])
+                ->name('creator.media.thumbnail');
+        });
+    });
+});

@@ -4,7 +4,10 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 
 class Media extends Model
 {
@@ -23,6 +26,7 @@ class Media extends Model
      * @var array<int, string>
      */
     protected $fillable = [
+        'creator_id',
         'title',
         'type',
         'genre',
@@ -32,7 +36,16 @@ class Media extends Model
         'resolution',
         'artist',
         'album',
+        'thumbnail_path',
     ];
+
+    /**
+     * Relasi BelongsTo: Pemilik konten (User dengan role creator).
+     */
+    public function creator(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'creator_id');
+    }
 
     /**
      * ============================================================================
@@ -45,5 +58,29 @@ class Media extends Model
     public function users(): BelongsToMany
     {
         return $this->belongsToMany(User::class, 'media_user')->withTimestamps();
+    }
+
+    /**
+     * Menyimpan file thumbnail baru ke disk 'public' (folder thumbnails/)
+     * dan menghapus file thumbnail lama jika sebelumnya sudah ada.
+     */
+    public function replaceThumbnail(UploadedFile $file): string
+    {
+        $this->deleteThumbnailFile();
+
+        $path = $file->store('thumbnails', 'public');
+        $this->thumbnail_path = $path;
+
+        return $path;
+    }
+
+    /**
+     * Menghapus file thumbnail fisik dari disk 'public' apabila ada.
+     */
+    public function deleteThumbnailFile(): void
+    {
+        if ($this->thumbnail_path && Storage::disk('public')->exists($this->thumbnail_path)) {
+            Storage::disk('public')->delete($this->thumbnail_path);
+        }
     }
 }

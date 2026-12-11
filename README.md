@@ -1,83 +1,92 @@
-# FlipPlay REST API - Demo Praktikum Pemrograman Web (Modul 4)
+# FlipPlay REST API - Demo Praktikum Pemrograman Web (Modul 4 & Modul 5)
 **Informatics Laboratory - Universitas Muhammadiyah Malang (UMM)**
 
-Proyek ini merupakan kelanjutan dari prototipe engine backend **FlipPlay** (yang pada Modul 3 berupa simulasi OOP CLI), kini telah ditransformasikan menjadi **RESTful API** berbasis **Laravel 12** yang terhubung ke database relasional dengan relasi many-to-many, Controller CRUD, Form Request Validation, API Resource, dan Custom Action.
+Proyek ini adalah kelanjutan dari API **FlipPlay** (Modul 4) yang kini dilengkapi dengan **4 fitur utama Modul 5**:
+1. **Autentikasi JWT** (`php-open-source-saver/jwt-auth`) lengkap dengan `/api/register`, `/api/login`, `/api/logout`, `/api/refresh`, dan `/api/me`.
+2. **Otorisasi Role (RBAC)** dengan dua role pengguna (`user` dan `creator`) melalui `RoleMiddleware`.
+3. **Creator Studio** (CRUD konten khusus role `creator` dengan validasi kepemilikan).
+4. **File Upload & Penyimpanan Aset Publik** (unggah gambar thumbnail dengan validasi tipe & ukuran file, disimpan ke `storage/app/public`, dan dapat diakses via URL publik `/storage/thumbnails/...`), serta **Konfigurasi CORS**.
 
 ---
 
-## 🎯 Pemenuhan Ketentuan Demo
+## 🎯 Pemenuhan Ketentuan Demo (Modul 5)
 
-| No | Ketentuan Demo | Status | Implementasi pada Proyek |
+| No | Ketentuan Pengerjaan | Status | Implementasi pada Proyek |
 |---|---|:---:|---|
-| 1 | **Proyek Laravel** | ✅ | Menggunakan kerangka kerja Laravel 12 modern. |
-| 2 | **Minimal Dua Entitas Relasi Eloquent** | ✅ | Entitas `Media` dan `User` terhubung via relasi Many-to-Many (`belongsToMany`) untuk koleksi media pengguna. |
-| 3 | **Migration & Pivot Table** | ✅ | `create_media_table`, `create_users_table`, dan pivot `create_media_user_table` dengan foreign key & unique constraint. |
-| 4 | **Controller CRUD Standar Media** | ✅ | `MediaController` menerapkan method `index`, `show`, `store`, `update`, dan `destroy`. |
-| 5 | **Form Request Validation** | ✅ | `StoreMediaRequest` (validasi wajib, tipe, angka, unique judul, bedakan POST & PATCH) dan `AddMediaToUserRequest`. |
-| 6 | **API Resource JSON Konsisten** | ✅ | `MediaResource` dan `UserResource` menggunakan fitur relasi kondisional `whenLoaded()`. |
-| 7 | **Routing di `routes/api.php`** | ✅ | Seluruh endpoint terdaftar di `routes/api.php` dan dapat diverifikasi via `php artisan route:list`. |
-| 8 | **Custom Action Antartabel** | ✅ | Menambahkan media ke koleksi pengguna (`POST /api/users/{user}/media`), menampilkan koleksi pengguna (`GET /api/users/{user}/media`), dan menghapus media dari koleksi (`DELETE /api/users/{user}/media/{media}`). |
+| 1 | **Melanjutkan API FlipPlay Modul 4** | ✅ | Mempertahankan dan memperluas `Media`, `User`, relasi `belongsToMany` (`media_user`), CRUD, Form Request, dan API Resource. |
+| 2 | **Autentikasi JWT** | ✅ | Menggunakan `php-open-source-saver/jwt-auth` dengan `JWTSubject` pada model `User` dan guard `api` (`driver: jwt`). |
+| 3 | **Endpoint `register`, `login`, `logout`, `/api/me`** | ✅ | Dikelola di `AuthController` (`POST /api/register`, `POST /api/login`, `POST /api/logout`, `GET /api/me`). |
+| 4 | **Middleware Authentication & Authorization** | ✅ | `auth:api` (401 JSON jika tidak ada/invalid token) dan `RoleMiddleware` alias `'role'` (403 JSON jika role tidak sesuai). |
+| 5 | **Public Route & Protected Route** | ✅ | Public: `register`, `login`, `GET /api/media`, `GET /api/media/{media}`. Protected: `me`, `logout`, koleksi pribadi, dan Creator Studio. |
+| 6 | **Minimal Dua Role (`user` & `creator`)** | ✅ | Kolom `role` (`enum: user, creator`) pada tabel `users`. Hanya `creator` yang bisa mengakses Creator Studio dan mengubah katalog media. |
+| 7 | **Fitur Creator Studio (CRUD Konten)** | ✅ | `CreatorStudioController` pada `/api/creator/media` (`index`, `store`, `show`, `update`, `destroy`) khusus role `creator` + cek kepemilikan `creator_id`. |
+| 8 | **File Upload pada Resource** | ✅ | Upload `thumbnail` via `POST /api/creator/media/{media}/thumbnail` atau langsung saat `POST /api/creator/media`. |
+| 9 | **Validasi Tipe & Ukuran File** | ✅ | `UploadMediaThumbnailRequest` & `StoreMediaRequest`: `image`, `mimes:jpg,jpeg,png,webp`, `max:2048` (maks. 2 MB). |
+| 10 | **Akses File via URL Publik** | ✅ | Disimpan di disk `public` (`storage/app/public/thumbnails`), terhubung via `php artisan storage:link`, dan diakses lewat `thumbnail_url` (`http://.../storage/thumbnails/...`). |
+| 11 | **Konfigurasi CORS** | ✅ | `config/cors.php` dikonfigurasi untuk `api/*` dan `storage/*` agar mendukung akses lintas origin. |
+| 12 | **Pengujian Postman (Bearer Token)** | ✅ | Tersedia koleksi siap impor: `flipplay_postman_collection.json`. |
 
 ---
 
-## 🌐 Daftar Endpoint API
+## 🌐 Daftar Endpoint API (`php artisan route:list --path=api`)
 
-Verifikasi dapat dijalankan dengan perintah: `php artisan route:list --path=api`
-
-| Metode | URL Endpoint | Controller & Action | Deskripsi |
+### 1. Public Routes
+| Metode | URL Endpoint | Aksi | Keterangan |
 |---|---|---|---|
-| **GET** | `/api/media` | `MediaController@index` | Menampilkan seluruh media (mendukung query filter `?title=...` atau `?genre=...`) |
-| **POST** | `/api/media` | `MediaController@store` | Menambahkan media baru (Film/Musik) ke katalog sistem |
-| **GET** | `/api/media/{media}` | `MediaController@show` | Menampilkan detail media beserta pengguna yang mengoleksinya (`saved_by_users`) |
-| **PUT/PATCH** | `/api/media/{media}` | `MediaController@update` | Memperbarui data media |
-| **DELETE** | `/api/media/{media}` | `MediaController@destroy` | Menghapus media dari katalog sistem |
-| **GET** | `/api/users` | `UserController@index` | Menampilkan daftar seluruh pengguna |
-| **GET** | `/api/users/{user}` | `UserController@show` | Menampilkan detail satu pengguna beserta koleksi medianya |
-| **GET** | `/api/users/{user}/media` | `UserController@getCollection` | **[Custom Action]** Menampilkan daftar media milik koleksi pengguna tertentu |
-| **POST** | `/api/users/{user}/media` | `UserController@addMedia` | **[Custom Action]** Menambahkan media ke koleksi pengguna (menolak jika sudah ada) |
-| **DELETE** | `/api/users/{user}/media/{media}` | `UserController@removeMedia` | **[Custom Action]** Menghapus media dari koleksi pengguna |
+| **POST** | `/api/register` | `AuthController@register` | Registrasi akun baru (`user` / `creator`) dan mengembalikan JWT |
+| **POST** | `/api/login` | `AuthController@login` | Login dan mendapatkan Bearer Token JWT |
+| **GET** | `/api/media` | `MediaController@index` | Melihat daftar katalog media publik (+ filter `?title=`, `?genre=`, `?type=`) |
+| **GET** | `/api/media/{media}` | `MediaController@show` | Melihat detail media, creator, pengguna pengoleksi, dan `thumbnail_url` |
+
+### 2. Protected Routes (`Authorization: Bearer <token>`)
+| Metode | URL Endpoint | Role | Keterangan |
+|---|---|---|---|
+| **GET** | `/api/me` | Semua | Menampilkan profil user yang sedang login via JWT |
+| **POST** | `/api/logout` | Semua | Logout & menonaktifkan (blacklist) token JWT |
+| **GET** | `/api/my-collection` | `user`, `creator` | Menampilkan koleksi media pribadi milik user yang login |
+| **POST** | `/api/my-collection` | `user`, `creator` | Menambahkan media ke koleksi pribadi (`attach`) |
+| **DELETE** | `/api/my-collection/{media}` | `user`, `creator` | Menghapus media dari koleksi pribadi (`detach`) |
+| **GET/POST/DELETE** | `/api/users/{user}/media` | `user`, `creator` | Custom action koleksi relasi many-to-many (Modul 4) |
+
+### 3. Creator Studio Routes (`auth:api` + `role:creator`)
+| Metode | URL Endpoint | Aksi | Keterangan |
+|---|---|---|---|
+| **GET** | `/api/creator/media` | `CreatorStudioController@index` | Daftar konten milik creator yang sedang login |
+| **POST** | `/api/creator/media` | `CreatorStudioController@store` | Tambah konten baru (mendukung form-data + file `thumbnail`) |
+| **GET** | `/api/creator/media/{media}` | `CreatorStudioController@show` | Detail konten milik creator |
+| **PUT/PATCH** | `/api/creator/media/{media}` | `CreatorStudioController@update` | Perbarui konten milik creator |
+| **DELETE** | `/api/creator/media/{media}` | `CreatorStudioController@destroy` | Hapus konten & file thumbnail fisiknya |
+| **POST** | `/api/creator/media/{media}/thumbnail` | `CreatorStudioController@uploadThumbnail` | Upload / ganti file thumbnail gambar (`jpg, jpeg, png, webp`, maks 2MB) |
 
 ---
 
-## 🚀 Panduan Menjalankan Proyek
+## 👤 Akun Bawaan (Database Seeder)
 
-### 1. Migrasi dan Seeding Database
-Jalankan migrasi tabel beserta data awal FlipPlay:
-```bash
-php artisan migrate:fresh --seed
-```
-
-### 2. Menjalankan Server Lokal API
-Jalankan server pengembangan Laravel:
-```bash
-php artisan serve
-```
-Server akan aktif di: `http://127.0.0.1:8000`
-
-### 3. Menjalankan Automated Feature Test
-Semua 14 skenario pengujian (Happy Path dan Negative Path/Error Validation) dapat diuji otomatis:
-```bash
-php artisan test --filter=FlipPlayApiTest
-```
+| Role | Email | Password | Keterangan |
+|---|---|---|---|
+| `creator` | `creator@flipplay.id` | `password123` | Dapat mengakses Creator Studio & mengelola konten |
+| `user` | `ahmad.fadillah@flipplay.id` | `password123` | Pengguna biasa (ditolak `403` jika akses Creator Studio) |
+| `user` | `rian.pratama@flipplay.id` | `password123` | Pengguna biasa |
 
 ---
 
-## 📮 Pengujian dengan Postman
+## 🚀 Cara Menjalankan & Menguji
 
-Telah disediakan file koleksi Postman yang siap diimpor:
-📁 **[`flipplay_postman_collection.json`](file:///Users/llauerwinrahman/Desktop/SEMESTER%205/Pem.Web/Demo%20modul%203/flipplay_postman_collection.json)**
-
-### Cara Menggunakan di Postman:
-1. Buka aplikasi **Postman**.
-2. Klik tombol **Import** (di kiri atas).
-3. Pilih atau drag-and-drop file `flipplay_postman_collection.json`.
-4. Jalankan `php artisan serve` di terminal.
-5. Koleksi sudah mencakup:
-   - **Happy Path**: Tambah film/musik, cari judul, lihat detail media dengan user, update, hapus, tambah ke koleksi, hapus dari koleksi.
-   - **Negative Path**: Validasi judul kosong (422), validasi judul duplikat (422), tambah media duplikat ke koleksi user (422), dan hapus media yang tidak ada di koleksi (404).
-
----
-
-## 📦 Arsip Modul 3
-File simulasi CLI Modul 3 sebelumnya tersimpan dengan aman pada direktori:
-📂 `modul3-simulasi-cli/`
+1. **Migrasi & Seeding Database:**
+   ```bash
+   php artisan migrate:fresh --seed
+   ```
+2. **Pastikan Symbolic Link Storage Aktif:**
+   ```bash
+   php artisan storage:link
+   ```
+3. **Jalankan Server API:**
+   ```bash
+   php artisan serve
+   ```
+4. **Jalankan Automated Test:**
+   ```bash
+   php artisan test --filter=FlipPlayApiTest
+   ```
+5. **Pengujian Postman:**
+   Import berkas [`flipplay_postman_collection.json`](file:///Users/llauerwinrahman/Desktop/SEMESTER%205/Pem.Web/Demo%20modul%203/flipplay_postman_collection.json) ke Postman, jalankan request **Login** terlebih dahulu agar token JWT otomatis tersimpan ke variabel `{{jwt_token}}`, `{{user_token}}`, dan `{{creator_token}}`.

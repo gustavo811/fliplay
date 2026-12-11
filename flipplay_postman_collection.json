@@ -1,8 +1,8 @@
 {
 	"info": {
-		"_postman_id": "a98e3b2e-0f12-4d2b-9189-flipplay-modul4",
-		"name": "FlipPlay REST API - Demo Modul 4",
-		"description": "Koleksi request Postman lengkap untuk pengujian seluruh endpoint FlipPlay REST API (Laravel 12). Mencakup skenario berhasil (happy path) dan skenario gagal (negative path/validasi error).",
+		"_postman_id": "a98e3b2e-0f12-4d2b-9189-flipplay-modul5",
+		"name": "FlipPlay REST API - Modul 5 (JWT, Role, Creator Studio, File Upload, CORS)",
+		"description": "Koleksi request Postman lengkap untuk pengujian API FlipPlay Modul 5: Autentikasi JWT (register, login, logout, /api/me), Public vs Protected routes, Role-based access (user vs creator), Creator Studio CRUD, File Upload dengan validasi tipe & ukuran, dan akses URL publik.",
 		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
 	},
 	"variable": [
@@ -10,14 +10,259 @@
 			"key": "base_url",
 			"value": "http://127.0.0.1:8000/api",
 			"type": "string"
+		},
+		{
+			"key": "app_url",
+			"value": "http://127.0.0.1:8000",
+			"type": "string"
+		},
+		{
+			"key": "jwt_token",
+			"value": "",
+			"type": "string"
+		},
+		{
+			"key": "user_token",
+			"value": "",
+			"type": "string"
+		},
+		{
+			"key": "creator_token",
+			"value": "",
+			"type": "string"
 		}
 	],
 	"item": [
 		{
-			"name": "1. Media (CRUD Standar)",
+			"name": "1. Authentication (JWT)",
 			"item": [
 				{
-					"name": "1.1 Menampilkan Seluruh Media (Index)",
+					"name": "1.1 Register Akun Baru (User/Creator)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"const res = pm.response.json();",
+									"if (res.access_token) {",
+									"    pm.collectionVariables.set('jwt_token', res.access_token);",
+									"}"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"name\": \"Budi Santoso\",\n    \"email\": \"budi@flipplay.id\",\n    \"password\": \"password123\",\n    \"role\": \"user\"\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/register",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"register"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "1.2 Login sebagai USER (Role: user)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"const res = pm.response.json();",
+									"if (res.access_token) {",
+									"    pm.collectionVariables.set('user_token', res.access_token);",
+									"    pm.collectionVariables.set('jwt_token', res.access_token);",
+									"}"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"email\": \"ahmad.fadillah@flipplay.id\",\n    \"password\": \"password123\"\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/login",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"login"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "1.3 Login sebagai CREATOR (Role: creator)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"const res = pm.response.json();",
+									"if (res.access_token) {",
+									"    pm.collectionVariables.set('creator_token', res.access_token);",
+									"    pm.collectionVariables.set('jwt_token', res.access_token);",
+									"}"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							},
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n    \"email\": \"creator@flipplay.id\",\n    \"password\": \"password123\"\n}"
+						},
+						"url": {
+							"raw": "{{base_url}}/login",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"login"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "1.4 Get Profil Terautentikasi (/api/me)",
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{jwt_token}}",
+									"type": "string"
+								}
+							]
+						},
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/me",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"me"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "1.5 GAGAL: Akses /api/me Tanpa Token [Error 401]",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/me",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"me"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "1.6 Logout (Blacklist Token JWT)",
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{jwt_token}}",
+									"type": "string"
+								}
+							]
+						},
+						"method": "POST",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/logout",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"logout"
+							]
+						}
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "2. Public Routes (Katalog Media FlipPlay)",
+			"item": [
+				{
+					"name": "2.1 Daftar Seluruh Media (Public)",
 					"request": {
 						"method": "GET",
 						"header": [
@@ -34,13 +279,12 @@
 							"path": [
 								"media"
 							]
-						},
-						"description": "Menampilkan seluruh media yang ada di FlipPlay dengan pagination."
+						}
 					},
 					"response": []
 				},
 				{
-					"name": "1.2 Mencari Media Berdasarkan Judul (Query Filter)",
+					"name": "2.2 Cari Media Berdasarkan Judul (Public)",
 					"request": {
 						"method": "GET",
 						"header": [
@@ -63,137 +307,12 @@
 									"value": "Inception"
 								}
 							]
-						},
-						"description": "Mencari media berdasarkan judul menggunakan query parameter ?title=..."
+						}
 					},
 					"response": []
 				},
 				{
-					"name": "1.3 Tambah Film Baru [Happy Path 201]",
-					"request": {
-						"method": "POST",
-						"header": [
-							{
-								"key": "Accept",
-								"value": "application/json"
-							},
-							{
-								"key": "Content-Type",
-								"value": "application/json"
-							}
-						],
-						"body": {
-							"mode": "raw",
-							"raw": "{\n    \"title\": \"Dune: Part Two\",\n    \"type\": \"movie\",\n    \"genre\": \"Sci-Fi / Adventure\",\n    \"duration\": 166,\n    \"release_year\": 2024,\n    \"director\": \"Denis Villeneuve\",\n    \"resolution\": \"4K UHD\"\n}"
-						},
-						"url": {
-							"raw": "{{base_url}}/media",
-							"host": [
-								"{{base_url}}"
-							],
-							"path": [
-								"media"
-							]
-						},
-						"description": "Menambahkan film baru ke dalam katalog sistem."
-					},
-					"response": []
-				},
-				{
-					"name": "1.4 Tambah Musik Baru [Happy Path 201]",
-					"request": {
-						"method": "POST",
-						"header": [
-							{
-								"key": "Accept",
-								"value": "application/json"
-							},
-							{
-								"key": "Content-Type",
-								"value": "application/json"
-							}
-						],
-						"body": {
-							"mode": "raw",
-							"raw": "{\n    \"title\": \"Sialan\",\n    \"type\": \"music\",\n    \"genre\": \"Pop\",\n    \"duration\": 3,\n    \"release_year\": 2023,\n    \"artist\": \"Adrian Khalif & Juicy Luicy\",\n    \"album\": \"Non-Album Single\"\n}"
-						},
-						"url": {
-							"raw": "{{base_url}}/media",
-							"host": [
-								"{{base_url}}"
-							],
-							"path": [
-								"media"
-							]
-						},
-						"description": "Menambahkan musik/lagu baru ke dalam katalog sistem."
-					},
-					"response": []
-				},
-				{
-					"name": "1.5 GAGAL: Tambah Media Judul Kosong [Error 422]",
-					"request": {
-						"method": "POST",
-						"header": [
-							{
-								"key": "Accept",
-								"value": "application/json"
-							},
-							{
-								"key": "Content-Type",
-								"value": "application/json"
-							}
-						],
-						"body": {
-							"mode": "raw",
-							"raw": "{\n    \"title\": \"\",\n    \"type\": \"movie\",\n    \"genre\": \"Action\",\n    \"duration\": 120,\n    \"release_year\": 2024\n}"
-						},
-						"url": {
-							"raw": "{{base_url}}/media",
-							"host": [
-								"{{base_url}}"
-							],
-							"path": [
-								"media"
-							]
-						},
-						"description": "Skenario validasi: Menolak penambahan media jika judul kosong (Error 422 Unprocessable Content)."
-					},
-					"response": []
-				},
-				{
-					"name": "1.6 GAGAL: Tambah Media Judul Duplikat [Error 422]",
-					"request": {
-						"method": "POST",
-						"header": [
-							{
-								"key": "Accept",
-								"value": "application/json"
-							},
-							{
-								"key": "Content-Type",
-								"value": "application/json"
-							}
-						],
-						"body": {
-							"mode": "raw",
-							"raw": "{\n    \"title\": \"Inception\",\n    \"type\": \"movie\",\n    \"genre\": \"Sci-Fi\",\n    \"duration\": 148,\n    \"release_year\": 2010\n}"
-						},
-						"url": {
-							"raw": "{{base_url}}/media",
-							"host": [
-								"{{base_url}}"
-							],
-							"path": [
-								"media"
-							]
-						},
-						"description": "Skenario validasi: Menolak penambahan media dengan judul yang sudah ada di database (Error 422 Unprocessable Content)."
-					},
-					"response": []
-				},
-				{
-					"name": "1.7 Menampilkan Detail Media beserta Pengguna Koleksi (Show)",
+					"name": "2.3 Detail Media + Users Koleksi + URL Thumbnail (Public)",
 					"request": {
 						"method": "GET",
 						"header": [
@@ -211,14 +330,172 @@
 								"media",
 								"1"
 							]
+						}
+					},
+					"response": []
+				}
+			]
+		},
+		{
+			"name": "3. Role-Based Access & Creator Studio (Khusus Creator)",
+			"item": [
+				{
+					"name": "3.1 GAGAL: User Biasa Akses Creator Studio [Error 403 Forbidden]",
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{user_token}}",
+									"type": "string"
+								}
+							]
 						},
-						"description": "Menampilkan detail satu media lengkap dengan daftar pengguna yang memasukkannya ke koleksi (whenLoaded users)."
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/creator/media",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"creator",
+								"media"
+							]
+						}
 					},
 					"response": []
 				},
 				{
-					"name": "1.8 Update Media (PATCH) [Happy Path 200]",
+					"name": "3.2 Creator: Daftar Konten Studio Milik Sendiri",
 					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{creator_token}}",
+									"type": "string"
+								}
+							]
+						},
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/creator/media",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"creator",
+								"media"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "3.3 Creator: Tambah Konten Baru (Form-Data + Upload Thumbnail) [201]",
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{creator_token}}",
+									"type": "string"
+								}
+							]
+						},
+						"method": "POST",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "formdata",
+							"formdata": [
+								{
+									"key": "title",
+									"value": "Dune: Part Two",
+									"type": "text"
+								},
+								{
+									"key": "type",
+									"value": "movie",
+									"type": "text"
+								},
+								{
+									"key": "genre",
+									"value": "Sci-Fi / Adventure",
+									"type": "text"
+								},
+								{
+									"key": "duration",
+									"value": "166",
+									"type": "text"
+								},
+								{
+									"key": "release_year",
+									"value": "2024",
+									"type": "text"
+								},
+								{
+									"key": "director",
+									"value": "Denis Villeneuve",
+									"type": "text"
+								},
+								{
+									"key": "resolution",
+									"value": "4K UHD",
+									"type": "text"
+								},
+								{
+									"key": "thumbnail",
+									"type": "file",
+									"src": ""
+								}
+							]
+						},
+						"url": {
+							"raw": "{{base_url}}/creator/media",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"creator",
+								"media"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "3.4 Creator: Update Konten Studio (PATCH) [200]",
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{creator_token}}",
+									"type": "string"
+								}
+							]
+						},
 						"method": "PATCH",
 						"header": [
 							{
@@ -235,22 +512,122 @@
 							"raw": "{\n    \"genre\": \"Sci-Fi / Mind-Bending Thriller\",\n    \"resolution\": \"8K UHD\"\n}"
 						},
 						"url": {
-							"raw": "{{base_url}}/media/1",
+							"raw": "{{base_url}}/creator/media/1",
 							"host": [
 								"{{base_url}}"
 							],
 							"path": [
+								"creator",
 								"media",
 								"1"
 							]
-						},
-						"description": "Memperbarui atribut media menggunakan metode PATCH."
+						}
 					},
 					"response": []
 				},
 				{
-					"name": "1.9 Hapus Media [Happy Path 200]",
+					"name": "3.5 Creator: Upload / Ganti Thumbnail Media (Form-Data) [200]",
 					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{creator_token}}",
+									"type": "string"
+								}
+							]
+						},
+						"method": "POST",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "formdata",
+							"formdata": [
+								{
+									"key": "thumbnail",
+									"type": "file",
+									"src": ""
+								}
+							]
+						},
+						"url": {
+							"raw": "{{base_url}}/creator/media/1/thumbnail",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"creator",
+								"media",
+								"1",
+								"thumbnail"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "3.6 GAGAL: Upload File Non-Gambar / Kosong [Error 422]",
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{creator_token}}",
+									"type": "string"
+								}
+							]
+						},
+						"method": "POST",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "formdata",
+							"formdata": [
+								{
+									"key": "thumbnail",
+									"type": "file",
+									"src": ""
+								}
+							]
+						},
+						"url": {
+							"raw": "{{base_url}}/creator/media/1/thumbnail",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"creator",
+								"media",
+								"1",
+								"thumbnail"
+							]
+						}
+					},
+					"response": []
+				},
+				{
+					"name": "3.7 Creator: Hapus Konten Studio [200]",
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{creator_token}}",
+									"type": "string"
+								}
+							]
+						},
 						"method": "DELETE",
 						"header": [
 							{
@@ -259,27 +636,37 @@
 							}
 						],
 						"url": {
-							"raw": "{{base_url}}/media/3",
+							"raw": "{{base_url}}/creator/media/3",
 							"host": [
 								"{{base_url}}"
 							],
 							"path": [
+								"creator",
 								"media",
 								"3"
 							]
-						},
-						"description": "Menghapus media dari database sistem."
+						}
 					},
 					"response": []
 				}
 			]
 		},
 		{
-			"name": "2. Koleksi Media Pengguna (Custom Actions & Relasi)",
+			"name": "4. Koleksi Media Pribadi Pengguna (Protected)",
 			"item": [
 				{
-					"name": "2.1 Menampilkan Daftar Pengguna (Index)",
+					"name": "4.1 Lihat Koleksi Pribadi Saya",
 					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{user_token}}",
+									"type": "string"
+								}
+							]
+						},
 						"method": "GET",
 						"header": [
 							{
@@ -288,46 +675,30 @@
 							}
 						],
 						"url": {
-							"raw": "{{base_url}}/users",
+							"raw": "{{base_url}}/my-collection",
 							"host": [
 								"{{base_url}}"
 							],
 							"path": [
-								"users"
+								"my-collection"
 							]
-						},
-						"description": "Menampilkan daftar seluruh akun pengguna di FlipPlay."
+						}
 					},
 					"response": []
 				},
 				{
-					"name": "2.2 Menampilkan Koleksi Media Pengguna",
+					"name": "4.2 Tambah Media ke Koleksi Saya (Attach) [200]",
 					"request": {
-						"method": "GET",
-						"header": [
-							{
-								"key": "Accept",
-								"value": "application/json"
-							}
-						],
-						"url": {
-							"raw": "{{base_url}}/users/1/media",
-							"host": [
-								"{{base_url}}"
-							],
-							"path": [
-								"users",
-								"1",
-								"media"
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{user_token}}",
+									"type": "string"
+								}
 							]
 						},
-						"description": "Menampilkan koleksi media pribadi milik pengguna dengan ID 1."
-					},
-					"response": []
-				},
-				{
-					"name": "2.3 Tambah Media ke Koleksi Pengguna [Happy Path 200]",
-					"request": {
 						"method": "POST",
 						"header": [
 							{
@@ -344,23 +715,30 @@
 							"raw": "{\n    \"media_id\": 2\n}"
 						},
 						"url": {
-							"raw": "{{base_url}}/users/1/media",
+							"raw": "{{base_url}}/my-collection",
 							"host": [
 								"{{base_url}}"
 							],
 							"path": [
-								"users",
-								"1",
-								"media"
+								"my-collection"
 							]
-						},
-						"description": "Custom Action: Menambahkan media ID 2 (Interstellar) ke dalam koleksi pengguna ID 1 (Ahmad Fadillah)."
+						}
 					},
 					"response": []
 				},
 				{
-					"name": "2.4 GAGAL: Tambah Media yang Sudah Ada di Koleksi [Error 422]",
+					"name": "4.3 GAGAL: Tambah Media Duplikat ke Koleksi [Error 422]",
 					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{user_token}}",
+									"type": "string"
+								}
+							]
+						},
 						"method": "POST",
 						"header": [
 							{
@@ -377,23 +755,30 @@
 							"raw": "{\n    \"media_id\": 1\n}"
 						},
 						"url": {
-							"raw": "{{base_url}}/users/1/media",
+							"raw": "{{base_url}}/my-collection",
 							"host": [
 								"{{base_url}}"
 							],
 							"path": [
-								"users",
-								"1",
-								"media"
+								"my-collection"
 							]
-						},
-						"description": "Skenario validasi: Menolak penambahan media jika media tersebut sudah ada di koleksi pengguna (mencegah duplikasi)."
+						}
 					},
 					"response": []
 				},
 				{
-					"name": "2.5 Hapus Media dari Koleksi Pengguna [Happy Path 200]",
+					"name": "4.4 Hapus Media dari Koleksi Saya (Detach) [200]",
 					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{user_token}}",
+									"type": "string"
+								}
+							]
+						},
 						"method": "DELETE",
 						"header": [
 							{
@@ -402,44 +787,15 @@
 							}
 						],
 						"url": {
-							"raw": "{{base_url}}/users/1/media/1",
+							"raw": "{{base_url}}/my-collection/2",
 							"host": [
 								"{{base_url}}"
 							],
 							"path": [
-								"users",
-								"1",
-								"media",
-								"1"
+								"my-collection",
+								"2"
 							]
-						},
-						"description": "Custom Action: Menghapus media ID 1 dari koleksi pengguna ID 1."
-					},
-					"response": []
-				},
-				{
-					"name": "2.6 GAGAL: Hapus Media yang Tidak Ada di Koleksi [Error 404]",
-					"request": {
-						"method": "DELETE",
-						"header": [
-							{
-								"key": "Accept",
-								"value": "application/json"
-							}
-						],
-						"url": {
-							"raw": "{{base_url}}/users/1/media/3",
-							"host": [
-								"{{base_url}}"
-							],
-							"path": [
-								"users",
-								"1",
-								"media",
-								"3"
-							]
-						},
-						"description": "Skenario validasi: Mengembalikan error 404 jika media yang ingin dihapus memang tidak ada di koleksi pengguna."
+						}
 					},
 					"response": []
 				}
