@@ -33,7 +33,7 @@ class CreatorStudioController extends Controller
             $query->where('type', $type);
         }
 
-        $media = $query->with('creator')->latest()->paginate(15)->withQueryString();
+        $media = $query->with('creator')->orderByDesc('id')->paginate(15)->withQueryString();
 
         return MediaResource::collection($media);
     }

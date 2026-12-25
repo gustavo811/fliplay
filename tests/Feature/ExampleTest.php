@@ -2,18 +2,19 @@
 
 namespace Tests\Feature;
 
-// use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
 class ExampleTest extends TestCase
 {
     /**
-     * A basic test example.
+     * Verifikasi seluruh halaman frontend (web routes) dapat diakses dengan status 200.
      */
-    public function test_the_application_returns_a_successful_response(): void
+    public function test_frontend_pages_return_successful_response(): void
     {
-        $response = $this->get('/');
-
-        $response->assertStatus(200);
+        $this->get('/')->assertStatus(200)->assertSee('FlipPlay');
+        $this->get('/login')->assertStatus(200)->assertSee('Masuk ke FlipPlay');
+        $this->get('/register')->assertStatus(200)->assertSee('Daftar Akun FlipPlay');
+        $this->get('/my-collection')->assertStatus(200)->assertSee('Koleksi Media Saya');
+        $this->get('/creator-studio')->assertStatus(200)->assertSee('Creator Studio');
     }
 }

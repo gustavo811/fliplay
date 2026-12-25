@@ -6,6 +6,8 @@ use App\Http\Controllers\MediaController;
 use App\Http\Controllers\UserController;
 use Illuminate\Support\Facades\Route;
 
+//AUTENTIKASI
+
 /*
 |--------------------------------------------------------------------------
 | API Routes - FlipPlay Media Streaming Platform (Modul 4 + Modul 5)

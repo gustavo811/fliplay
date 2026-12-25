@@ -1,92 +1,143 @@
-# FlipPlay REST API - Demo Praktikum Pemrograman Web (Modul 4 & Modul 5)
+# FlipPlay — Full-Stack Web App & JWT REST API (Modul 4, 5 & 6)
 **Informatics Laboratory - Universitas Muhammadiyah Malang (UMM)**
 
-Proyek ini adalah kelanjutan dari API **FlipPlay** (Modul 4) yang kini dilengkapi dengan **4 fitur utama Modul 5**:
-1. **Autentikasi JWT** (`php-open-source-saver/jwt-auth`) lengkap dengan `/api/register`, `/api/login`, `/api/logout`, `/api/refresh`, dan `/api/me`.
-2. **Otorisasi Role (RBAC)** dengan dua role pengguna (`user` dan `creator`) melalui `RoleMiddleware`.
-3. **Creator Studio** (CRUD konten khusus role `creator` dengan validasi kepemilikan).
-4. **File Upload & Penyimpanan Aset Publik** (unggah gambar thumbnail dengan validasi tipe & ukuran file, disimpan ke `storage/app/public`, dan dapat diakses via URL publik `/storage/thumbnails/...`), serta **Konfigurasi CORS**.
+Proyek ini adalah kelanjutan langsung dari API **FlipPlay** (Modul 4 & Modul 5) yang kini terintegrasi penuh dengan **Frontend Web Client** berbasis **Tailwind CSS + Vite + Fetch API (JWT)**.
 
 ---
 
-## 🎯 Pemenuhan Ketentuan Demo (Modul 5)
+## ✨ Fitur Utama (Backend Modul 5 + Frontend Modul 6)
 
-| No | Ketentuan Pengerjaan | Status | Implementasi pada Proyek |
-|---|---|:---:|---|
-| 1 | **Melanjutkan API FlipPlay Modul 4** | ✅ | Mempertahankan dan memperluas `Media`, `User`, relasi `belongsToMany` (`media_user`), CRUD, Form Request, dan API Resource. |
-| 2 | **Autentikasi JWT** | ✅ | Menggunakan `php-open-source-saver/jwt-auth` dengan `JWTSubject` pada model `User` dan guard `api` (`driver: jwt`). |
-| 3 | **Endpoint `register`, `login`, `logout`, `/api/me`** | ✅ | Dikelola di `AuthController` (`POST /api/register`, `POST /api/login`, `POST /api/logout`, `GET /api/me`). |
-| 4 | **Middleware Authentication & Authorization** | ✅ | `auth:api` (401 JSON jika tidak ada/invalid token) dan `RoleMiddleware` alias `'role'` (403 JSON jika role tidak sesuai). |
-| 5 | **Public Route & Protected Route** | ✅ | Public: `register`, `login`, `GET /api/media`, `GET /api/media/{media}`. Protected: `me`, `logout`, koleksi pribadi, dan Creator Studio. |
-| 6 | **Minimal Dua Role (`user` & `creator`)** | ✅ | Kolom `role` (`enum: user, creator`) pada tabel `users`. Hanya `creator` yang bisa mengakses Creator Studio dan mengubah katalog media. |
-| 7 | **Fitur Creator Studio (CRUD Konten)** | ✅ | `CreatorStudioController` pada `/api/creator/media` (`index`, `store`, `show`, `update`, `destroy`) khusus role `creator` + cek kepemilikan `creator_id`. |
-| 8 | **File Upload pada Resource** | ✅ | Upload `thumbnail` via `POST /api/creator/media/{media}/thumbnail` atau langsung saat `POST /api/creator/media`. |
-| 9 | **Validasi Tipe & Ukuran File** | ✅ | `UploadMediaThumbnailRequest` & `StoreMediaRequest`: `image`, `mimes:jpg,jpeg,png,webp`, `max:2048` (maks. 2 MB). |
-| 10 | **Akses File via URL Publik** | ✅ | Disimpan di disk `public` (`storage/app/public/thumbnails`), terhubung via `php artisan storage:link`, dan diakses lewat `thumbnail_url` (`http://.../storage/thumbnails/...`). |
-| 11 | **Konfigurasi CORS** | ✅ | `config/cors.php` dikonfigurasi untuk `api/*` dan `storage/*` agar mendukung akses lintas origin. |
-| 12 | **Pengujian Postman (Bearer Token)** | ✅ | Tersedia koleksi siap impor: `flipplay_postman_collection.json`. |
+### Backend REST API (Laravel + JWT)
+1. **Autentikasi JWT** (`php-open-source-saver/jwt-auth`) dengan endpoint `/api/register`, `/api/login`, `/api/logout`, `/api/refresh`, dan `/api/me`.
+2. **Role-Based Authorization** (`user` dan `creator`) menggunakan `RoleMiddleware`.
+3. **Creator Studio API** (`/api/creator/media`) khusus role `creator` lengkap dengan CRUD dan validasi kepemilikan (`creator_id`).
+4. **File Upload & Public Asset URL** (unggah gambar `jpg`, `jpeg`, `png`, `webp` maks. 2 MB via `FormData` ke disk `public`, diakses melalui `thumbnail_url` pada `/storage/thumbnails/...`).
+5. **Konfigurasi CORS** pada `config/cors.php` agar mendukung request lintas origin antara client dan API (`api/*` & `storage/*`).
+
+### Frontend Client (`resources/views/` & `resources/js/`)
+1. **Halaman Register & Login** (`/register`, `/login`) dengan form validasi, tombol isi cepat akun demo, dan penyimpanan JWT token di `localStorage`.
+2. **Pelampiran & Penghapusan Token Otomatis** melalui service terpusat [`resources/js/api.js`](resources/js/api.js) (melampirkan `Authorization: Bearer <token>` ke seluruh protected route dan menghapus token + memanggil `/api/logout` saat keluar).
+3. **Tampilan Berbasis Role**:
+   - Menu **Creator Studio** **hanya muncul** apabila pengguna login dengan role `creator`.
+   - Pengguna `user` atau tamu (belum login) tidak melihat menu Creator Studio dan akan menerima pesan penolakan dari API (`403` / `401`) apabila mengakses `/creator-studio` secara langsung.
+4. **Creator Studio & Upload `FormData`** (`/creator-studio`): formulir publikasi konten baru, edit konten, dan upload/ganti cover menggunakan `FormData`, lengkap dengan preview gambar sebelum upload dan tampilan gambar melalui `thumbnail_url` dari API.
+5. **Loading State & Error Handling**: skeleton loading, spinner pada tombol saat mengirim data, serta pesan error detail termasuk validasi `422`, `401`, dan `403`.
+6. **Konfigurasi Terpusat Base URL API**: mengambil nilai `VITE_API_BASE_URL` dari environment variable melalui [`resources/js/config.js`](resources/js/config.js).
 
 ---
 
-## 🌐 Daftar Endpoint API (`php artisan route:list --path=api`)
+## ⚙️ Persyaratan & Cara Menjalankan Ulang Project
 
-### 1. Public Routes
-| Metode | URL Endpoint | Aksi | Keterangan |
-|---|---|---|---|
-| **POST** | `/api/register` | `AuthController@register` | Registrasi akun baru (`user` / `creator`) dan mengembalikan JWT |
-| **POST** | `/api/login` | `AuthController@login` | Login dan mendapatkan Bearer Token JWT |
-| **GET** | `/api/media` | `MediaController@index` | Melihat daftar katalog media publik (+ filter `?title=`, `?genre=`, `?type=`) |
-| **GET** | `/api/media/{media}` | `MediaController@show` | Melihat detail media, creator, pengguna pengoleksi, dan `thumbnail_url` |
+### Prasyarat
+- PHP `^8.3` (dengan ekstensi `pdo_sqlite` / `sqlite3`)
+- Composer
+- Node.js & NPM
 
-### 2. Protected Routes (`Authorization: Bearer <token>`)
-| Metode | URL Endpoint | Role | Keterangan |
-|---|---|---|---|
-| **GET** | `/api/me` | Semua | Menampilkan profil user yang sedang login via JWT |
-| **POST** | `/api/logout` | Semua | Logout & menonaktifkan (blacklist) token JWT |
-| **GET** | `/api/my-collection` | `user`, `creator` | Menampilkan koleksi media pribadi milik user yang login |
-| **POST** | `/api/my-collection` | `user`, `creator` | Menambahkan media ke koleksi pribadi (`attach`) |
-| **DELETE** | `/api/my-collection/{media}` | `user`, `creator` | Menghapus media dari koleksi pribadi (`detach`) |
-| **GET/POST/DELETE** | `/api/users/{user}/media` | `user`, `creator` | Custom action koleksi relasi many-to-many (Modul 4) |
+### Langkah Instalasi dari Awal
+1. **Clone / masuk ke direktori proyek:**
+   ```bash
+   cd "Demo modul 3"
+   ```
+2. **Install dependency PHP & Node:**
+   ```bash
+   composer install
+   npm install
+   ```
+3. **Siapkan file environment (`.env`) dari `.env.example`:**
+   ```bash
+   cp .env.example .env
+   php artisan key:generate
+   php artisan jwt:secret
+   ```
+   Pastikan pada file `.env` variabel berikut sudah terisi sesuai host Anda:
+   ```env
+   APP_URL=http://127.0.0.1:8000
+   VITE_API_BASE_URL=http://127.0.0.1:8000/api
+   AUTH_GUARD=api
+   CORS_ALLOWED_ORIGINS=*
+   ```
+4. **Migrasi database, seeding data awal, dan tautkan storage publik:**
+   ```bash
+   touch database/database.sqlite
+   php artisan migrate:fresh --seed
+   php artisan storage:link
+   ```
+5. **Build aset frontend (Vite):**
+   ```bash
+   npm run build
+   ```
+6. **Jalankan server aplikasi:**
+   ```bash
+   php artisan serve
+   ```
+   Buka browser di **`http://127.0.0.1:8000`**.
 
-### 3. Creator Studio Routes (`auth:api` + `role:creator`)
-| Metode | URL Endpoint | Aksi | Keterangan |
-|---|---|---|---|
-| **GET** | `/api/creator/media` | `CreatorStudioController@index` | Daftar konten milik creator yang sedang login |
-| **POST** | `/api/creator/media` | `CreatorStudioController@store` | Tambah konten baru (mendukung form-data + file `thumbnail`) |
-| **GET** | `/api/creator/media/{media}` | `CreatorStudioController@show` | Detail konten milik creator |
-| **PUT/PATCH** | `/api/creator/media/{media}` | `CreatorStudioController@update` | Perbarui konten milik creator |
-| **DELETE** | `/api/creator/media/{media}` | `CreatorStudioController@destroy` | Hapus konten & file thumbnail fisiknya |
-| **POST** | `/api/creator/media/{media}/thumbnail` | `CreatorStudioController@uploadThumbnail` | Upload / ganti file thumbnail gambar (`jpg, jpeg, png, webp`, maks 2MB) |
+> Untuk mode pengembangan frontend live-reload, jalankan `npm run dev` pada terminal terpisah bersamaan dengan `php artisan serve`.
 
 ---
 
 ## 👤 Akun Bawaan (Database Seeder)
 
-| Role | Email | Password | Keterangan |
+| Role | Email | Password | Hak Akses |
 |---|---|---|---|
-| `creator` | `creator@flipplay.id` | `password123` | Dapat mengakses Creator Studio & mengelola konten |
-| `user` | `ahmad.fadillah@flipplay.id` | `password123` | Pengguna biasa (ditolak `403` jika akses Creator Studio) |
-| `user` | `rian.pratama@flipplay.id` | `password123` | Pengguna biasa |
+| `creator` | `creator@flipplay.id` | `password123` | Akses penuh Creator Studio (`/creator-studio`), CRUD konten, upload thumbnail, dan koleksi pribadi. |
+| `user` | `ahmad.fadillah@flipplay.id` | `password123` | Jelajah katalog, kelola koleksi pribadi (`/my-collection`), ditolak (`403`) di Creator Studio. |
+| `user` | `rian.pratama@flipplay.id` | `password123` | Jelajah katalog & kelola koleksi pribadi. |
 
 ---
 
-## 🚀 Cara Menjalankan & Menguji
+## 🌐 Dokumentasi Endpoint API
 
-1. **Migrasi & Seeding Database:**
+Dokumentasi lengkap beserta contoh payload/response tersedia di [`API_DOCUMENTATION.md`](API_DOCUMENTATION.md).  
+Verifikasi seluruh route di terminal menggunakan: `php artisan route:list --path=api`.
+
+| Method | Endpoint | Auth | Role | Deskripsi |
+|---|---|---|---|---|
+| `POST` | `/api/register` | Public | Semua | Registrasi akun baru (`user` atau `creator`) dan mengembalikan token JWT (`201 Created`). |
+| `POST` | `/api/login` | Public | Semua | Login email & password untuk mendapatkan Bearer Token JWT (`200 OK`). |
+| `GET` | `/api/me` | Protected (`JWT`) | `user`, `creator` | Mengambil profil pengguna yang sedang terautentikasi. |
+| `POST` | `/api/logout` | Protected (`JWT`) | `user`, `creator` | Menonaktifkan (blacklist) token JWT yang sedang aktif. |
+| `POST` | `/api/refresh` | Protected (`JWT`) | `user`, `creator` | Memperbarui token JWT yang masih dalam periode refresh. |
+| `GET` | `/api/media` | Public | Semua | Menampilkan daftar katalog media publik (+ filter `?title=`, `?genre=`, `?type=`). |
+| `GET` | `/api/media/{media}` | Public | Semua | Menampilkan detail media beserta `creator`, `saved_by_users`, dan `thumbnail_url`. |
+| `POST` | `/api/media` | Protected (`JWT`) | `creator` | Menambahkan media baru ke katalog global (`201 Created`). |
+| `PUT/PATCH` | `/api/media/{media}` | Protected (`JWT`) | `creator` | Memperbarui data media di katalog global. |
+| `DELETE` | `/api/media/{media}` | Protected (`JWT`) | `creator` | Menghapus media beserta file gambarnya dari katalog. |
+| `POST` | `/api/media/{media}/thumbnail` | Protected (`JWT`) | `creator` | Mengunggah/mengganti thumbnail media via `FormData`. |
+| `GET` | `/api/creator/media` | Protected (`JWT`) | `creator` | **[Creator Studio]** Menampilkan seluruh konten milik creator yang sedang login. |
+| `POST` | `/api/creator/media` | Protected (`JWT`) | `creator` | **[Creator Studio]** Menambah konten baru beserta file cover (`FormData`). |
+| `GET` | `/api/creator/media/{media}` | Protected (`JWT`) | `creator` | **[Creator Studio]** Menampilkan detail konten milik creator (validasi kepemilikan). |
+| `PUT/PATCH` | `/api/creator/media/{media}` | Protected (`JWT`) | `creator` | **[Creator Studio]** Mengubah konten milik creator (mendukung `FormData` + `_method=PATCH`). |
+| `DELETE` | `/api/creator/media/{media}` | Protected (`JWT`) | `creator` | **[Creator Studio]** Menghapus konten milik creator beserta file cover fisiknya. |
+| `POST` | `/api/creator/media/{media}/thumbnail` | Protected (`JWT`) | `creator` | **[Creator Studio]** Mengunggah file cover (`jpg, jpeg, png, webp`, maks 2 MB) dan mengembalikan URL publik. |
+| `GET` | `/api/my-collection` | Protected (`JWT`) | `user`, `creator` | Menampilkan koleksi media pribadi milik pengguna yang login. |
+| `POST` | `/api/my-collection` | Protected (`JWT`) | `user`, `creator` | Menambahkan media ke koleksi pribadi (`attach` tabel pivot `media_user`). |
+| `DELETE` | `/api/my-collection/{media}` | Protected (`JWT`) | `user`, `creator` | Menghapus media dari koleksi pribadi (`detach` tabel pivot `media_user`). |
+| `GET` | `/api/users` | Protected (`JWT`) | `user`, `creator` | Menampilkan daftar pengguna. |
+| `GET` | `/api/users/{user}` | Protected (`JWT`) | `user`, `creator` | Menampilkan profil detail satu pengguna beserta koleksinya. |
+| `GET` | `/api/users/{user}/media` | Protected (`JWT`) | `user`, `creator` | Menampilkan koleksi media milik pengguna tertentu. |
+| `POST` | `/api/users/{user}/media` | Protected (`JWT`) | `user`, `creator` | Menambahkan media ke koleksi pengguna tertentu (`attach`). |
+| `DELETE` | `/api/users/{user}/media/{media}` | Protected (`JWT`) | `user`, `creator` | Menghapus media dari koleksi pengguna tertentu (`detach`). |
+
+---
+
+## 📮 Pengujian (Automated Test & Postman)
+
+1. **Automated Feature Test:**
    ```bash
-   php artisan migrate:fresh --seed
+   php artisan test
    ```
-2. **Pastikan Symbolic Link Storage Aktif:**
-   ```bash
-   php artisan storage:link
-   ```
-3. **Jalankan Server API:**
-   ```bash
-   php artisan serve
-   ```
-4. **Jalankan Automated Test:**
-   ```bash
-   php artisan test --filter=FlipPlayApiTest
-   ```
-5. **Pengujian Postman:**
-   Import berkas [`flipplay_postman_collection.json`](file:///Users/llauerwinrahman/Desktop/SEMESTER%205/Pem.Web/Demo%20modul%203/flipplay_postman_collection.json) ke Postman, jalankan request **Login** terlebih dahulu agar token JWT otomatis tersimpan ke variabel `{{jwt_token}}`, `{{user_token}}`, dan `{{creator_token}}`.
+2. **Postman Collection:**
+   Import berkas [`flipplay_postman_collection.json`](flipplay_postman_collection.json) ke Postman. Jalankan request **Login** agar token JWT otomatis tersimpan ke variabel koleksi `{{jwt_token}}`, `{{user_token}}`, dan `{{creator_token}}`.
+
+---
+
+## 📂 Halaman Frontend yang Tersedia
+
+| URL | Halaman | Keterangan |
+|---|---|---|
+| `/` | Beranda Katalog | Menampilkan seluruh konten FlipPlay, filter pencarian, detail modal + URL gambar, dan simpan ke koleksi. |
+| `/register` | Halaman Registrasi | Pendaftaran pengguna baru dengan pilihan role `user` / `creator`. |
+| `/login` | Halaman Login | Masuk dengan email & password untuk menyimpan token JWT. |
+| `/my-collection` | Koleksi Saya | Halaman protected untuk melihat & menghapus media dari koleksi pribadi (ditolak `401` setelah logout). |
+| `/creator-studio` | Creator Studio | Hanya muncul di menu & hanya dapat diakses oleh role `creator` (ditolak `401` jika belum login, `403` jika role `user`). |

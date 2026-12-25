@@ -1,4 +1,5 @@
 <?php
+//OTORISASI
 
 namespace App\Http\Middleware;
 
@@ -22,13 +23,13 @@ class RoleMiddleware
     {
         $user = $request->user();
 
-        if (! $user) {
+        if (!$user) {
             return response()->json([
                 'message' => 'Unauthenticated. Silakan login terlebih dahulu menggunakan JWT.',
             ], 401);
         }
 
-        if (! in_array($user->role, $roles, true)) {
+        if (!in_array($user->role, $roles, true)) {
             return response()->json([
                 'message' => 'Forbidden. Akses ditolak karena role Anda (' . $user->role . ') tidak memiliki izin. Role yang dibutuhkan: ' . implode(', ', $roles) . '.',
             ], 403);
