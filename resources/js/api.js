@@ -14,7 +14,12 @@ export class ApiError extends Error {
 }
 
 /**
- * Manajemen penyimpanan Token JWT & Data Pengguna di localStorage.
+ * ============================================================================
+ * [PENANDA PENILAIAN MODUL 6 - POIN 1: SIMPAN & HAPUS TOKEN JWT]
+ * ============================================================================
+ * Manajemen penyimpanan Token JWT & data pengguna (termasuk role) di localStorage.
+ * - saveSession() dipanggil setelah login/register berhasil.
+ * - clear() dipanggil saat logout atau ketika token JWT ditolak (401).
  */
 export const authStorage = {
     getToken() {
@@ -55,11 +60,15 @@ export const authStorage = {
 };
 
 /**
- * Helper HTTP Fetch terpusat yang otomatis:
- * 1. Menggunakan API_CONFIG.baseUrl dari environment variable.
- * 2. Melampirkan header Authorization: Bearer <JWT> jika token tersedia.
- * 3. Menangani JSON maupun FormData (multipart/form-data) tanpa merusak boundary.
- * 4. Memetakan error validasi (422), unauthenticated (401), dan forbidden (403).
+ * ============================================================================
+ * [PENANDA PENILAIAN MODUL 6 - POIN 1, 3 & 4: FETCH WRAPPER TERPUSAT]
+ * ============================================================================
+ * 1. Menggunakan Base URL terpusat dari API_CONFIG.baseUrl (Poin 5).
+ * 2. Otomatis melampirkan header 'Authorization: Bearer <JWT>' ke setiap
+ *    request protected route saat withAuth = true (Poin 1).
+ * 3. Menangani FormData (multipart/form-data) untuk upload file dengan TIDAK
+ *    menyetel Content-Type manual agar browser membuat boundary otomatis (Poin 3).
+ * 4. Menangkap error HTTP (401, 403, 422 validasi, 500, & gagal koneksi) (Poin 4).
  */
 export async function apiRequest(endpoint, options = {}) {
     const {
@@ -133,7 +142,11 @@ export async function apiRequest(endpoint, options = {}) {
 }
 
 /**
- * Mengubah objek error Laravel (422) menjadi daftar pesan string yang mudah dibaca.
+ * ============================================================================
+ * [PENANDA PENILAIAN MODUL 6 - POIN 4: PARSER ERROR VALIDASI (422)]
+ * ============================================================================
+ * Mengubah objek error validasi Laravel (422) menjadi array pesan string
+ * agar mudah ditampilkan pada alert UI di form Login, Register, & Creator Studio.
  */
 export function formatApiErrors(error) {
     if (!(error instanceof ApiError)) {

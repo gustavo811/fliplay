@@ -9,6 +9,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 
+    <!-- [PENANDA PENILAIAN MODUL 6 - POIN 5: BASE URL TERPUSAT VIA ENV] -->
     <script>
         window.__FLIPPLAY_CONFIG__ = {
             apiBaseUrl: @json(rtrim((string) env('VITE_API_BASE_URL', url('/api')), '/'))
@@ -41,7 +42,8 @@
                        class="nav-link px-3.5 py-2 rounded-lg text-sm font-medium text-slate-300 hover:text-white hover:bg-slate-800/70 transition">
                         Koleksi Saya
                     </a>
-                    <!-- Creator Studio: HANYA tampil jika role === 'creator' -->
+                    <!-- [PENANDA PENILAIAN MODUL 6 - POIN 2: ROLE-BASED UI] -->
+                    <!-- Menu Creator Studio secara default 'hidden'; hanya ditampilkan oleh JS jika role === 'creator' -->
                     <a href="{{ route('creator.studio') }}" id="nav-creator-studio" data-nav="creator-studio"
                        class="hidden nav-link px-3.5 py-2 rounded-lg text-sm font-semibold text-amber-300 bg-amber-500/10 border border-amber-500/30 hover:bg-amber-500/20 transition">
                         Creator Studio

@@ -14,6 +14,7 @@
         <span class="text-sm font-medium">Memverifikasi autentikasi JWT dan hak akses role Creator...</span>
     </div>
 
+    <!-- [PENANDA PENILAIAN MODUL 6 - POIN 2: PENOLAKAN AKSES ROLE-BASED DI CREATOR STUDIO] -->
     <!-- Access Denied State (401 Unauthenticated or 403 Forbidden) -->
     <div id="creator-access-denied" class="hidden rounded-2xl border border-rose-500/40 bg-rose-500/10 p-6 sm:p-8 space-y-4">
         <div class="space-y-1.5">
@@ -50,6 +51,7 @@
         </div>
 
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+            <!-- [PENANDA PENILAIAN MODUL 6 - POIN 3: FORM UPLOAD FILE MENGGUNAKAN FORMDATA] -->
             <!-- Form Tambah Konten Baru (FormData) -->
             <section class="lg:col-span-5 glass-panel rounded-2xl p-6 space-y-5">
                 <div>

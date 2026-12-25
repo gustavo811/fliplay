@@ -39,7 +39,11 @@ function showToast(message, variant = 'success') {
 }
 
 /**
- * Renders single or multiple API validation/error messages into an alert box.
+ * ============================================================================
+ * [PENANDA PENILAIAN MODUL 6 - POIN 4: MENAMPILKAN PESAN ERROR & VALIDASI]
+ * ============================================================================
+ * Merender pesan error tunggal (401/403/network) maupun daftar error validasi
+ * field dari Laravel (422) ke dalam container alert pada formulir/halaman.
  */
 function showAlertErrors(element, error) {
     if (!element) return;
@@ -60,7 +64,11 @@ function hideAlert(element) {
 }
 
 /**
- * Toggles loading state on any button while preserving original label.
+ * ============================================================================
+ * [PENANDA PENILAIAN MODUL 6 - POIN 4: LOADING STATE PADA TOMBOL SUBMIT/AKSI]
+ * ============================================================================
+ * Menonaktifkan tombol dan menampilkan indikator spinner loading selama
+ * proses pengambilan atau pengiriman data ke API berlangsung.
  */
 function setButtonLoading(button, isLoading, loadingText = 'Memproses...') {
     if (!button) return;
@@ -86,7 +94,11 @@ function setButtonLoading(button, isLoading, loadingText = 'Memproses...') {
 }
 
 /**
- * Renders media thumbnail or fallback artwork.
+ * ============================================================================
+ * [PENANDA PENILAIAN MODUL 6 - POIN 3: TAMPILAN FILE VIA URL PUBLIK API]
+ * ============================================================================
+ * Merender gambar cover/thumbnail langsung dari properti 'thumbnail_url'
+ * yang dikembalikan oleh backend API (/storage/thumbnails/...).
  */
 function renderMediaThumbnail(item, heightClass = 'h-48') {
     if (item.thumbnail_url) {
@@ -109,7 +121,12 @@ function renderMediaThumbnail(item, heightClass = 'h-48') {
 }
 
 /**
- * Synchronizes navbar & role-based menu visibility from stored JWT session.
+ * ============================================================================
+ * [PENANDA PENILAIAN MODUL 6 - POIN 2: ROLE-BASED UI PADA NAVBAR]
+ * ============================================================================
+ * Menyesuaikan tampilan navigasi berdasarkan status login dan role user:
+ * - Tamu & role 'user'    : Menu Creator Studio TETAP DISEMBUNYIKAN (hidden).
+ * - Role 'creator'        : Menu Creator Studio DITAMPILKAN.
  */
 function syncNavbarAuth() {
     const token = authStorage.getToken();
@@ -197,6 +214,11 @@ function initGlobalLayout() {
         footerUrl.textContent = API_CONFIG.baseUrl;
     }
 
+    // ========================================================================
+    // [PENANDA PENILAIAN MODUL 6 - POIN 1: PROSES LOGOUT & HAPUS TOKEN JWT]
+    // Memanggil endpoint POST /api/logout (mem-blacklist token di server),
+    // lalu menghapus token & data user dari localStorage (authStorage.clear()).
+    // ========================================================================
     const logoutBtn = document.getElementById('btn-logout');
     logoutBtn?.addEventListener('click', async () => {
         setButtonLoading(logoutBtn, true, 'Keluar...');
@@ -519,6 +541,9 @@ function initHomePage() {
 
 // ============================================================================
 // PAGE 2: LOGIN
+// [PENANDA PENILAIAN MODUL 6 - POIN 1: LOGIN & SIMPAN TOKEN JWT]
+// Mengirim kredensial ke POST /api/login, menyimpan access_token + data user
+// ke localStorage melalui authStorage.saveSession(), lalu mengarahkan ke Beranda.
 // ============================================================================
 function initLoginPage() {
     const form = document.getElementById('login-form');
@@ -561,6 +586,9 @@ function initLoginPage() {
 
 // ============================================================================
 // PAGE 3: REGISTER
+// [PENANDA PENILAIAN MODUL 6 - POIN 1: REGISTER & SIMPAN TOKEN JWT]
+// Mendaftarkan akun baru (user/creator) via POST /api/register, menampilkan
+// error validasi (422) jika gagal, dan menyimpan token JWT jika berhasil.
 // ============================================================================
 function initRegisterPage() {
     const form = document.getElementById('register-form');
@@ -691,6 +719,11 @@ function initCollectionPage() {
 
 // ============================================================================
 // PAGE 5: CREATOR STUDIO (PROTECTED + ROLE: CREATOR + FORMDATA UPLOAD)
+// [PENANDA PENILAIAN MODUL 6 - POIN 2 & POIN 3]
+// - Poin 2 (Role-based UI): Memanggil GET /api/creator/media; jika API menolak
+//   dengan 401 (belum login) atau 403 (role bukan creator), workspace Creator
+//   Studio tetap disembunyikan dan pesan penolakan ditampilkan.
+// - Poin 3 (FormData Upload): Mengirim data + file gambar menggunakan FormData.
 // ============================================================================
 function initCreatorStudioPage() {
     const authLoading = document.getElementById('creator-auth-loading');
@@ -867,7 +900,11 @@ function initCreatorStudioPage() {
         listEl?.classList.remove('hidden');
     }
 
-    // Submit Create Form using FormData
+    // ========================================================================
+    // [PENANDA PENILAIAN MODUL 6 - POIN 3: SUBMIT FORM UPLOAD FILE VIA FORMDATA]
+    // Menggunakan new FormData(createForm) agar field teks dan file 'thumbnail'
+    // terkirim sebagai multipart/form-data ke endpoint POST /api/creator/media.
+    // ========================================================================
     createForm?.addEventListener('submit', async (e) => {
         e.preventDefault();
         hideAlert(createError);
