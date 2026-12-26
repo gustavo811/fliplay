@@ -23,6 +23,15 @@ use Illuminate\Support\Facades\Route;
 // ============================================================================
 // 1. PUBLIC ROUTES (Tanpa Autentikasi JWT)
 // ============================================================================
+Route::get('/health', function () {
+    return response()->json([
+        'status' => 'ok',
+        'service' => 'FlipPlay REST API',
+        'environment' => app()->environment(),
+        'timestamp' => now()->toIso8601String(),
+    ]);
+});
+
 Route::post('/register', [AuthController::class, 'register']);
 Route::post('/login', [AuthController::class, 'login']);
 

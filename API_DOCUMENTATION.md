@@ -10,6 +10,7 @@ Header Protected Route: `Authorization: Bearer <JWT_TOKEN>`
 
 | Method | Endpoint | Auth | Role | Deskripsi |
 |---|---|---|---|---|
+| `GET` | `/api/health` | Public (Tidak perlu) | Semua | Healthcheck status backend API (digunakan oleh Railway / Render). |
 | `POST` | `/api/register` | Public (Tidak perlu) | Semua | Mendaftarkan akun baru (`user` atau `creator`) dan mengembalikan JWT token (`201 Created`). |
 | `POST` | `/api/login` | Public (Tidak perlu) | Semua | Autentikasi email & password untuk mendapatkan JWT access token (`200 OK` / `401`). |
 | `GET` | `/api/me` | Protected (`Bearer JWT`) | `user`, `creator` | Mengambil profil pengguna yang sedang login beserta relasi koleksi & konten miliknya. |

@@ -355,4 +355,14 @@ class FlipPlayApiTest extends TestCase
         $response->assertStatus(204)
             ->assertHeader('Access-Control-Allow-Origin');
     }
+
+    public function test_health_endpoint_returns_ok(): void
+    {
+        $this->getJson('/api/health')
+            ->assertStatus(200)
+            ->assertJson([
+                'status' => 'ok',
+                'service' => 'FlipPlay REST API',
+            ]);
+    }
 }

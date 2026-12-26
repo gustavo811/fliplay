@@ -141,3 +141,52 @@ Verifikasi seluruh route di terminal menggunakan: `php artisan route:list --path
 | `/login` | Halaman Login | Masuk dengan email & password untuk menyimpan token JWT. |
 | `/my-collection` | Koleksi Saya | Halaman protected untuk melihat & menghapus media dari koleksi pribadi (ditolak `401` setelah logout). |
 | `/creator-studio` | Creator Studio | Hanya muncul di menu & hanya dapat diakses oleh role `creator` (ditolak `401` jika belum login, `403` jika role `user`). |
+
+---
+
+## ☁️ Panduan Deployment Production (Nilai Tambah: Railway + Vercel / Render / Netlify)
+
+Proyek ini sudah disiapkan agar dapat langsung di-deploy **terpisah antara Backend dan Frontend** dengan konfigurasi HTTPS & CORS production:
+
+### 1. Deploy Backend API ke Railway (atau Render / Fly.io)
+File yang sudah disiapkan: `Dockerfile`, `docker/entrypoint.sh`, `railway.json`, `render.yaml`, `TrustProxies` (`bootstrap/app.php`), pemaksaan skema HTTPS (`AppServiceProvider.php`), dan auto-bootstrap (`php artisan flipplay:bootstrap`).
+
+1. **Push proyek ini ke repositori GitHub** Anda (`git push -u origin main`).
+2. Buka **Railway** (`https://railway.app`) → **New Project → Deploy from GitHub Repo** → pilih repo ini (Root Directory: `/`).
+3. Railway akan otomatis mendeteksi `Dockerfile` dan `railway.json` (healthcheck `/api/health`).
+4. Set **Environment Variables** pada service Backend di Railway:
+   ```env
+   APP_NAME=FlipPlay
+   APP_ENV=production
+   APP_DEBUG=false
+   APP_URL=https://<nama-domain-railway-anda>.up.railway.app
+   APP_KEY=base64:...   # atau biarkan kosong agar entrypoint men-generate otomatis
+   JWT_SECRET=...       # atau biarkan kosong agar entrypoint men-generate otomatis
+   JWT_ALGO=HS256
+   AUTH_GUARD=api
+   DB_CONNECTION=sqlite
+   CORS_ALLOWED_ORIGINS=https://<nama-app-vercel-anda>.vercel.app
+   ```
+5. Generate Domain publik di menu **Settings → Networking → Generate Domain** pada Railway.
+6. Verifikasi backend publik dengan membuka `https://<backend-url>/api/health` dan `https://<backend-url>/api/media`.
+
+### 2. Deploy Frontend Standalone ke Vercel (atau Netlify / Cloudflare Pages)
+Folder frontend terpisah sudah disiapkan lengkap di direktori **`frontend/`** (`frontend/package.json`, `frontend/vite.config.js`, `frontend/vercel.json`, `frontend/.env.example`).
+
+1. Buka **Vercel** (`https://vercel.com`) → **Add New Project** → pilih repo GitHub yang sama.
+2. Pada pengaturan proyek Vercel:
+   - **Root Directory:** `frontend`
+   - **Framework Preset:** `Vite`
+   - **Build Command:** `npm run build`
+   - **Output Directory:** `dist`
+3. Tambahkan **Environment Variable** di Vercel:
+   ```env
+   VITE_API_BASE_URL=https://<nama-domain-railway-anda>.up.railway.app/api
+   ```
+4. Klik **Deploy** hingga mendapatkan URL publik frontend (contoh: `https://flipplay-web.vercel.app`).
+5. **Kembali ke Railway** dan pastikan variabel `CORS_ALLOWED_ORIGINS` berisi URL publik Vercel persis (tanpa `/` di akhir):
+   ```env
+   CORS_ALLOWED_ORIGINS=https://flipplay-web.vercel.app
+   ```
+6. Buka URL Vercel tersebut dari browser atau perangkat lain (HP/laptop berbeda), lalu uji Login, Register, Creator Studio, Upload File (`FormData`), dan Logout!
+

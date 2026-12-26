@@ -15,6 +15,9 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        // Percayai reverse proxy (Railway, Render, Fly.io, Koyeb) agar HTTPS & host terbaca benar
+        $middleware->trustProxies(at: '*');
+
         // Mendaftarkan alias middleware 'role' untuk Role-Based Authorization
         $middleware->alias([
             'role' => RoleMiddleware::class,
