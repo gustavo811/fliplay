@@ -51,6 +51,9 @@ Route::middleware('auth:api')->group(function () {
 
     // Koleksi pribadi & Check-in harian pengguna yang sedang login (role 'user' dan 'creator')
     Route::middleware('role:user,creator')->group(function () {
+        // [PENANDA D2 - ROUTE API CHECK-IN (PROTECTED AUTH:API + ROLE)]
+        // GET  /api/check-in -> Melihat status hari ini & streak milik user login
+        // POST /api/check-in -> Melakukan check-in hari ini (WIB)
         Route::get('/check-in', [CheckInController::class, 'status']);
         Route::post('/check-in', [CheckInController::class, 'store']);
 

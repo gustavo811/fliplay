@@ -8,15 +8,22 @@ use Carbon\CarbonImmutable;
 use Illuminate\Database\UniqueConstraintViolationException;
 
 /**
- * Service pengelola Check-in Harian dan perhitungan Daily Streak FlipPlay.
- * Seluruh tanggal ditentukan oleh backend menggunakan zona waktu WIB (Asia/Jakarta).
+ * ============================================================================
+ * [PENANDA D2 - LOGIKA BISNIS: TANGGAL WIB & PERHITUNGAN DAILY STREAK]
+ * ============================================================================
+ * Service ini menangani seluruh aturan bisnis fitur Check-in:
+ * 1. Penentuan tanggal oleh backend menggunakan waktu WIB (Asia/Jakarta).
+ * 2. Perhitungan streak harian secara dinamis dari tabel 'check_ins' sehingga
+ *    penambahan/pengubahan data hari sebelumnya langsung di DB akan terbaca akurat.
+ * 3. Penolakan check-in kedua pada hari kalender yang sama.
  */
 class CheckInService
 {
     public const TIMEZONE = 'Asia/Jakarta';
 
     /**
-     * Mengambil waktu hari ini (00:00:00) berdasarkan zona waktu WIB (Asia/Jakarta).
+     * [ATURAN BISNIS 2] Tanggal check-in ditentukan oleh backend berdasarkan
+     * zona waktu WIB (Asia/Jakarta), bukan dari input frontend.
      */
     public function todayWib(): CarbonImmutable
     {
@@ -24,12 +31,13 @@ class CheckInService
     }
 
     /**
-     * Menghitung status check-in hari ini dan jumlah streak beruntun milik pengguna.
+     * [KEBUTUHAN FITUR 2 & 3] Mengambil status hari ini dan jumlah streak beruntun.
      *
-     * Aturan Bisnis:
-     * - Jika hari ini sudah check-in: streak dihitung mundur mulai dari hari ini.
-     * - Jika hari ini belum check-in tetapi kemarin sudah: streak terakhir (s/d kemarin) ditampilkan.
-     * - Jika kemarin dan hari ini tidak ada check-in: streak bernilai 0.
+     * [ATURAN BISNIS 3 & 4]:
+     * - Jika hari ini SUDAH check-in: hitung streak beruntun mundur mulai hari ini
+     *   (bertambah 1 jika kemarin juga check-in; jika tidak, mulai dari 1).
+     * - Jika hari ini BELUM check-in, tetapi KEMARIN sudah: tampilkan streak terakhir s/d kemarin.
+     * - Jika KEMARIN dan HARI INI tidak ada check-in: streak bernilai 0.
      *
      * @return array{
      *     today_date: string,
@@ -45,7 +53,8 @@ class CheckInService
         $todayStr = $today->toDateString();
         $yesterdayStr = $today->subDay()->toDateString();
 
-        // Ambil seluruh tanggal check-in milik user dan normalisasi menjadi Y-m-d
+        // Ambil seluruh tanggal check-in milik user saja (Aturan Bisnis 5: isolasi data per user)
+        // Normalisasi ke format 'Y-m-d' agar kompatibel dengan insert manual di SQLite/SQL
         $dates = CheckIn::query()
             ->where('user_id', $user->id)
             ->orderByDesc('check_in_date')
@@ -61,12 +70,14 @@ class CheckInService
         $streak = 0;
         $cursor = null;
 
+        // Tentukan titik awal penghitungan streak sesuai Aturan Bisnis 3 & 4
         if ($checkedInToday) {
             $cursor = $today;
         } elseif (isset($dateMap[$yesterdayStr])) {
             $cursor = $today->subDay();
         }
 
+        // Hitung berapa hari berturut-turut mundur tanpa terputus
         while ($cursor !== null && isset($dateMap[$cursor->toDateString()])) {
             $streak++;
             $cursor = $cursor->subDay();
@@ -82,8 +93,8 @@ class CheckInService
     }
 
     /**
-     * Mencatat check-in untuk hari ini (WIB) milik pengguna yang sedang terautentikasi.
-     * Menolak check-in kedua pada hari kalender yang sama.
+     * [KEBUTUHAN FITUR 1 & ATURAN BISNIS 1] Mencatat check-in untuk hari ini (WIB).
+     * Menolak check-in kedua pada hari kalender yang sama (already_checked_in = true).
      *
      * @return array{
      *     already_checked_in: bool,
@@ -95,6 +106,7 @@ class CheckInService
     {
         $todayStr = $this->todayWib()->toDateString();
 
+        // Cek apakah user sudah check-in pada tanggal WIB hari ini
         $alreadyExists = CheckIn::query()
             ->where('user_id', $user->id)
             ->whereDate('check_in_date', $todayStr)
@@ -114,6 +126,7 @@ class CheckInService
                 'check_in_date' => $todayStr,
             ]);
         } catch (UniqueConstraintViolationException) {
+            // Pengaman tambahan apabila terjadi request bersamaan (race condition)
             return [
                 'already_checked_in' => true,
                 'check_in' => null,

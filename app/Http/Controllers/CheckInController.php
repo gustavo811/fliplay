@@ -7,9 +7,14 @@ use App\Services\CheckInService;
 use Illuminate\Http\JsonResponse;
 
 /**
- * Controller Check-in Harian & Daily Streak Management (Protected - Auth JWT).
- * Identitas pengguna selalu diambil dari pengguna yang sedang terautentikasi
- * sehingga pengguna hanya dapat melihat dan melakukan check-in miliknya sendiri.
+ * ============================================================================
+ * [PENANDA D2 - CONTROLLER API CHECK-IN & PEMBATASAN AKSES PENGGUNA]
+ * ============================================================================
+ * Controller untuk mengelola endpoint Check-in Harian & Daily Streak.
+ *
+ * - [Ketentuan Teknis 3]: Identitas pengguna ($user) selalu diambil dari token JWT
+ *   pengguna yang sedang terautentikasi (auth('api')->user()), bukan dari input.
+ * - [Aturan Bisnis 5]: Pengguna hanya dapat melihat & mencatat check-in miliknya sendiri.
  */
 class CheckInController extends Controller
 {
@@ -18,8 +23,8 @@ class CheckInController extends Controller
     }
 
     /**
-     * Menampilkan status check-in hari ini dan jumlah streak beruntun milik pengguna.
-     * Endpoint: GET /api/check-in
+     * [KEBUTUHAN FITUR 2 & 3]: Melihat status check-in hari ini dan streak pengguna.
+     * Endpoint: GET /api/check-in (Status: 200 OK)
      */
     public function status(): JsonResponse
     {
@@ -33,9 +38,10 @@ class CheckInController extends Controller
     }
 
     /**
-     * Melakukan check-in untuk hari ini berdasarkan tanggal backend (WIB / Asia/Jakarta).
-     * Menolak check-in kedua pada hari kalender yang sama (HTTP 422).
-     * Endpoint: POST /api/check-in
+     * [KEBUTUHAN FITUR 1 & ATURAN BISNIS 1]: Melakukan check-in untuk hari ini.
+     * Tanggal ditentukan oleh backend (WIB). Jika hari ini sudah pernah check-in,
+     * sistem menolak dengan HTTP Status 422.
+     * Endpoint: POST /api/check-in (Status: 201 Created / 422 Rejected)
      */
     public function store(): JsonResponse
     {

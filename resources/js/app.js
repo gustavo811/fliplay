@@ -278,7 +278,13 @@ function initHomePage() {
     const detailBody = document.getElementById('media-detail-body');
     const closeDetailBtn = document.getElementById('btn-close-detail-modal');
 
-    // Check-in Harian & Daily Streak Elements
+    // ========================================================================
+    // [PENANDA D2 - INTEGRASI FRONTEND CHECK-IN HARIAN & DAILY STREAK]
+    // Menghubungkan tombol & status UI di Beranda ke API /api/check-in:
+    // - renderCheckInState() : menampilkan status hari ini & jumlah streak.
+    // - loadCheckInStatus()  : mengambil status milik user login (GET /api/check-in).
+    // - checkinBtn click     : mengirim POST /api/check-in & menangani penolakan 422.
+    // ========================================================================
     const checkinGuestEl = document.getElementById('checkin-guest');
     const checkinLoadingEl = document.getElementById('checkin-loading');
     const checkinAuthEl = document.getElementById('checkin-auth');

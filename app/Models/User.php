@@ -101,7 +101,11 @@ class User extends Authenticatable implements JWTSubject
     }
 
     /**
-     * Relasi One-to-Many: Catatan check-in harian milik pengguna.
+     * ========================================================================
+     * [PENANDA D2 - KETENTUAN TEKNIS 2: RELASI USER -> CHECK-INS]
+     * ========================================================================
+     * Relasi One-to-Many: Satu pengguna dapat memiliki banyak catatan
+     * check-in harian di tabel 'check_ins'.
      */
     public function checkIns(): HasMany
     {

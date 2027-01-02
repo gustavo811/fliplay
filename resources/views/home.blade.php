@@ -36,7 +36,10 @@
         </div>
     </section>
 
-    <!-- Check-in Harian & Daily Streak (D2) -->
+    <!-- ====================================================================== -->
+    <!-- [PENANDA D2 - TAMPILAN UI CHECK-IN HARIAN & DAILY STREAK]              -->
+    <!-- Menampilkan status hari ini, angka streak, dan tombol Check-in.        -->
+    <!-- ====================================================================== -->
     <section id="checkin-section" class="glass-panel rounded-2xl p-5 sm:p-6">
         <!-- Guest State -->
         <div id="checkin-guest" class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">

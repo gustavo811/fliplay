@@ -220,7 +220,10 @@ export const flipPlayApi = {
         });
     },
 
-    // Check-in Harian & Streak (Protected - Identitas dari JWT user)
+    // ========================================================================
+    // [PENANDA D2 - KLIEN API CHECK-IN HARIAN & STREAK]
+    // Otomatis melampirkan header Authorization: Bearer <JWT> (withAuth: true).
+    // ========================================================================
     getCheckInStatus() {
         return apiRequest('/check-in', { method: 'GET', withAuth: true });
     },
