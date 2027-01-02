@@ -220,6 +220,14 @@ export const flipPlayApi = {
         });
     },
 
+    // Check-in Harian & Streak (Protected - Identitas dari JWT user)
+    getCheckInStatus() {
+        return apiRequest('/check-in', { method: 'GET', withAuth: true });
+    },
+    checkInToday() {
+        return apiRequest('/check-in', { method: 'POST', withAuth: true });
+    },
+
     // Creator Studio (Protected + Role: creator + FormData File Upload)
     listCreatorMedia(params = {}) {
         const query = new URLSearchParams();

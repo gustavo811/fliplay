@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\CheckInController;
 use App\Http\Controllers\CreatorStudioController;
 use App\Http\Controllers\MediaController;
 use App\Http\Controllers\UserController;
@@ -48,8 +49,11 @@ Route::middleware('auth:api')->group(function () {
     Route::post('/logout', [AuthController::class, 'logout']);
     Route::post('/refresh', [AuthController::class, 'refresh']);
 
-    // Koleksi pribadi pengguna yang sedang login (dapat diakses oleh role 'user' dan 'creator')
+    // Koleksi pribadi & Check-in harian pengguna yang sedang login (role 'user' dan 'creator')
     Route::middleware('role:user,creator')->group(function () {
+        Route::get('/check-in', [CheckInController::class, 'status']);
+        Route::post('/check-in', [CheckInController::class, 'store']);
+
         Route::get('/my-collection', [UserController::class, 'myCollection']);
         Route::post('/my-collection', [UserController::class, 'addToMyCollection']);
         Route::delete('/my-collection/{media}', [UserController::class, 'removeFromMyCollection']);

@@ -800,6 +800,133 @@
 					"response": []
 				}
 			]
+		},
+		{
+			"name": "5. Check-in: Daily Streak Management (D2)",
+			"item": [
+				{
+					"name": "5.1 Lihat Status Check-in Hari Ini & Streak [200]",
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{user_token}}",
+									"type": "string"
+								}
+							]
+						},
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/check-in",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"check-in"
+							]
+						},
+						"description": "Menampilkan status apakah user sudah check-in hari ini (WIB) dan jumlah streak beruntun miliknya."
+					},
+					"response": []
+				},
+				{
+					"name": "5.2 Lakukan Check-in Hari Ini [201]",
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{user_token}}",
+									"type": "string"
+								}
+							]
+						},
+						"method": "POST",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/check-in",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"check-in"
+							]
+						},
+						"description": "Mencatat check-in hari ini berdasarkan tanggal WIB (Asia/Jakarta) di backend dan mengembalikan streak terbaru."
+					},
+					"response": []
+				},
+				{
+					"name": "5.3 GAGAL: Check-in Kedua di Hari yang Sama [Error 422]",
+					"request": {
+						"auth": {
+							"type": "bearer",
+							"bearer": [
+								{
+									"key": "token",
+									"value": "{{user_token}}",
+									"type": "string"
+								}
+							]
+						},
+						"method": "POST",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/check-in",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"check-in"
+							]
+						},
+						"description": "Menguji aturan bisnis: check-in kedua pada hari kalender yang sama wajib ditolak (HTTP 422)."
+					},
+					"response": []
+				},
+				{
+					"name": "5.4 GAGAL: Akses Check-in Tanpa Token [Error 401]",
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{base_url}}/check-in",
+							"host": [
+								"{{base_url}}"
+							],
+							"path": [
+								"check-in"
+							]
+						},
+						"description": "Menguji pembatasan akses: pengguna yang tidak terautentikasi ditolak dengan HTTP 401."
+					},
+					"response": []
+				}
+			]
 		}
 	]
 }

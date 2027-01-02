@@ -62,6 +62,38 @@
                 </div>
             </section>
 
+            <section id="checkin-section" class="glass-panel rounded-2xl p-5 sm:p-6">
+                <div id="checkin-guest" class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+                    <div class="space-y-1">
+                        <h2 class="text-base sm:text-lg font-bold text-white">Check-in Harian & Streak</h2>
+                        <p class="text-xs sm:text-sm text-slate-400">Masuk terlebih dahulu untuk mencatat check-in harian dan melihat streak kunjungan Anda.</p>
+                    </div>
+                    <a href="/login/" class="self-start sm:self-auto px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs sm:text-sm font-semibold text-white border border-slate-700 transition">Masuk untuk Check-in</a>
+                </div>
+                <div id="checkin-loading" class="hidden flex items-center gap-3 text-slate-300 py-2">
+                    <span class="text-sm">Memuat status check-in & streak hari ini...</span>
+                </div>
+                <div id="checkin-auth" class="hidden space-y-4">
+                    <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-5">
+                        <div class="space-y-1.5">
+                            <div class="flex flex-wrap items-center gap-2.5">
+                                <h2 class="text-lg font-bold text-white">Check-in Harian</h2>
+                                <span id="checkin-status-badge" class="px-3 py-0.5 rounded-full text-xs font-semibold border"></span>
+                            </div>
+                            <p id="checkin-date-info" class="text-xs text-slate-400"></p>
+                        </div>
+                        <div class="flex flex-wrap items-center gap-4">
+                            <div class="px-4 py-2.5 rounded-xl bg-slate-900/90 border border-slate-700/80">
+                                <p class="text-[11px] uppercase tracking-wider text-slate-400 font-semibold">Daily Streak</p>
+                                <p id="checkin-streak-value" class="text-xl font-extrabold text-amber-300">0 Hari</p>
+                            </div>
+                            <button type="button" id="btn-daily-checkin" class="px-5 py-3 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-slate-950 font-bold text-sm shadow-lg shadow-emerald-500/20 disabled:opacity-50 disabled:cursor-not-allowed transition cursor-pointer">Check-in Hari Ini</button>
+                        </div>
+                    </div>
+                    <div id="checkin-error-alert" class="hidden rounded-xl border border-rose-500/40 bg-rose-500/10 p-3.5 text-xs text-rose-200"></div>
+                </div>
+            </section>
+
             <section class="glass-panel rounded-2xl p-4 sm:p-5">
                 <form id="home-filter-form" class="grid grid-cols-1 sm:grid-cols-12 gap-3">
                     <div class="sm:col-span-5">

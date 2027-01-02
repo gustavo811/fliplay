@@ -279,7 +279,94 @@ function initHomePage() {
     const detailBody = document.getElementById('media-detail-body');
     const closeDetailBtn = document.getElementById('btn-close-detail-modal');
 
+    // Check-in Harian & Daily Streak Elements
+    const checkinGuestEl = document.getElementById('checkin-guest');
+    const checkinLoadingEl = document.getElementById('checkin-loading');
+    const checkinAuthEl = document.getElementById('checkin-auth');
+    const checkinStatusBadge = document.getElementById('checkin-status-badge');
+    const checkinDateInfo = document.getElementById('checkin-date-info');
+    const checkinStreakValue = document.getElementById('checkin-streak-value');
+    const checkinBtn = document.getElementById('btn-daily-checkin');
+    const checkinErrorEl = document.getElementById('checkin-error-alert');
+
     let savedMediaIds = new Set();
+
+    function renderCheckInState(data) {
+        if (!data) return;
+        const checkedIn = Boolean(data.checked_in_today);
+        const streak = Number(data.streak ?? 0);
+
+        if (checkinStreakValue) {
+            checkinStreakValue.textContent = `${streak} Hari`;
+        }
+
+        if (checkinStatusBadge) {
+            checkinStatusBadge.textContent = checkedIn ? 'Sudah check-in hari ini' : 'Belum check-in hari ini';
+            checkinStatusBadge.className = checkedIn
+                ? 'px-3 py-0.5 rounded-full text-xs font-semibold border bg-emerald-500/20 text-emerald-300 border-emerald-500/30'
+                : 'px-3 py-0.5 rounded-full text-xs font-semibold border bg-amber-500/20 text-amber-300 border-amber-500/30';
+        }
+
+        if (checkinDateInfo) {
+            const lastText = data.last_check_in_date
+                ? ` • Check-in terakhir: ${data.last_check_in_date}`
+                : ' • Belum pernah check-in';
+            checkinDateInfo.textContent = `Tanggal hari ini (WIB / ${data.timezone || 'Asia/Jakarta'}): ${data.today_date}${lastText}`;
+        }
+
+        if (checkinBtn) {
+            checkinBtn.disabled = checkedIn;
+            checkinBtn.textContent = checkedIn ? 'Sudah Check-in Hari Ini ✓' : 'Check-in Hari Ini';
+        }
+    }
+
+    async function loadCheckInStatus() {
+        if (!authStorage.getToken()) {
+            checkinGuestEl?.classList.remove('hidden');
+            checkinLoadingEl?.classList.add('hidden');
+            checkinAuthEl?.classList.add('hidden');
+            hideAlert(checkinErrorEl);
+            return;
+        }
+
+        checkinGuestEl?.classList.add('hidden');
+        checkinAuthEl?.classList.add('hidden');
+        checkinLoadingEl?.classList.remove('hidden');
+        hideAlert(checkinErrorEl);
+
+        try {
+            const res = await flipPlayApi.getCheckInStatus();
+            checkinLoadingEl?.classList.add('hidden');
+            checkinAuthEl?.classList.remove('hidden');
+            renderCheckInState(res?.data);
+        } catch (err) {
+            checkinLoadingEl?.classList.add('hidden');
+            if (err instanceof ApiError && err.status === 401) {
+                checkinGuestEl?.classList.remove('hidden');
+                return;
+            }
+            checkinAuthEl?.classList.remove('hidden');
+            showAlertErrors(checkinErrorEl, err);
+        }
+    }
+
+    checkinBtn?.addEventListener('click', async () => {
+        hideAlert(checkinErrorEl);
+        setButtonLoading(checkinBtn, true, 'Mencatat Check-in...');
+        try {
+            const res = await flipPlayApi.checkInToday();
+            setButtonLoading(checkinBtn, false);
+            renderCheckInState(res?.data);
+            showToast(res?.message || 'Check-in hari ini berhasil dicatat!', 'success');
+        } catch (err) {
+            setButtonLoading(checkinBtn, false);
+            if (err?.payload?.data) {
+                renderCheckInState(err.payload.data);
+            }
+            showAlertErrors(checkinErrorEl, err);
+            showToast(err.message, 'error');
+        }
+    });
 
     function updateHeroSessionState() {
         const user = authStorage.getUser();
@@ -533,10 +620,12 @@ function initHomePage() {
 
     window.addEventListener('flipplay:auth-changed', () => {
         updateHeroSessionState();
+        loadCheckInStatus();
         fetchAndRenderCatalog();
     });
 
     updateHeroSessionState();
+    loadCheckInStatus();
     fetchAndRenderCatalog();
 }
 

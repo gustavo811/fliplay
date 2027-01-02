@@ -31,6 +31,8 @@ Header Protected Route: `Authorization: Bearer <JWT_TOKEN>`
 | `GET` | `/api/my-collection` | Protected (`Bearer JWT`) | `user`, `creator` | Menampilkan daftar koleksi media pribadi milik pengguna yang sedang login. |
 | `POST` | `/api/my-collection` | Protected (`Bearer JWT`) | `user`, `creator` | Menambahkan media (`media_id`) ke koleksi pribadi pengguna (`attach` relasi `media_user`). |
 | `DELETE` | `/api/my-collection/{media}` | Protected (`Bearer JWT`) | `user`, `creator` | Menghapus media dari koleksi pribadi pengguna (`detach` relasi `media_user`). |
+| `GET` | `/api/check-in` | Protected (`Bearer JWT`) | `user`, `creator` | **[Check-in D2]** Melihat status check-in hari ini (WIB) dan jumlah daily streak milik pengguna yang login. |
+| `POST` | `/api/check-in` | Protected (`Bearer JWT`) | `user`, `creator` | **[Check-in D2]** Mencatat check-in hari ini (WIB). Menolak check-in kedua pada hari yang sama (`422`). |
 | `GET` | `/api/users` | Protected (`Bearer JWT`) | `user`, `creator` | Menampilkan daftar seluruh pengguna FlipPlay. |
 | `GET` | `/api/users/{user}` | Protected (`Bearer JWT`) | `user`, `creator` | Menampilkan detail profil satu pengguna beserta koleksi medianya. |
 | `GET` | `/api/users/{user}/media` | Protected (`Bearer JWT`) | `user`, `creator` | Menampilkan koleksi media milik user tertentu. |

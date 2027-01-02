@@ -113,6 +113,8 @@ Verifikasi seluruh route di terminal menggunakan: `php artisan route:list --path
 | `GET` | `/api/my-collection` | Protected (`JWT`) | `user`, `creator` | Menampilkan koleksi media pribadi milik pengguna yang login. |
 | `POST` | `/api/my-collection` | Protected (`JWT`) | `user`, `creator` | Menambahkan media ke koleksi pribadi (`attach` tabel pivot `media_user`). |
 | `DELETE` | `/api/my-collection/{media}` | Protected (`JWT`) | `user`, `creator` | Menghapus media dari koleksi pribadi (`detach` tabel pivot `media_user`). |
+| `GET` | `/api/check-in` | Protected (`JWT`) | `user`, `creator` | **[Check-in D2]** Melihat status check-in hari ini (WIB) & jumlah daily streak milik pengguna yang login. |
+| `POST` | `/api/check-in` | Protected (`JWT`) | `user`, `creator` | **[Check-in D2]** Melakukan check-in hari ini (tanggal WIB ditentukan backend; menolak duplikasi di hari sama). |
 | `GET` | `/api/users` | Protected (`JWT`) | `user`, `creator` | Menampilkan daftar pengguna. |
 | `GET` | `/api/users/{user}` | Protected (`JWT`) | `user`, `creator` | Menampilkan profil detail satu pengguna beserta koleksinya. |
 | `GET` | `/api/users/{user}/media` | Protected (`JWT`) | `user`, `creator` | Menampilkan koleksi media milik pengguna tertentu. |

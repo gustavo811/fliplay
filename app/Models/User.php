@@ -99,4 +99,12 @@ class User extends Authenticatable implements JWTSubject
     {
         return $this->hasMany(Media::class, 'creator_id');
     }
+
+    /**
+     * Relasi One-to-Many: Catatan check-in harian milik pengguna.
+     */
+    public function checkIns(): HasMany
+    {
+        return $this->hasMany(CheckIn::class);
+    }
 }
